@@ -143,7 +143,7 @@ details summary{cursor:pointer;min-height:40px;display:flex;align-items:center;c
  #time button:not(.sel){display:none}#time .sel{display:grid;min-width:52px;color:var(--ink);background:#1f5254}
  #time.open{position:absolute;bottom:calc(84px + var(--sb));left:12px;background:#07242af5;border:1px solid var(--ln);border-radius:14px;padding:6px}#time.open button{display:grid}#time.open .sel{display:none}
  #side{left:0;right:0;top:auto;bottom:0;width:auto;height:62%;border-radius:18px 18px 0 0;padding-bottom:var(--sb);z-index:14}
- #card{left:8px;right:8px;bottom:calc(84px + var(--sb));width:auto;max-height:46%;display:grid;grid-template-columns:112px 1fr;gap:0 12px}#card>img{height:84px;grid-row:span 2}#card .rest{grid-column:1/-1}
+ #card{left:8px;right:8px;bottom:calc(84px + var(--sb));width:auto;max-height:46%;display:grid;grid-template-columns:112px 1fr;gap:0 12px}#card>img{height:84px;grid-row:span 2}#card .rest{grid-column:1/-1}#card.fol{grid-template-columns:72px 1fr;gap:0 10px;padding:8px 12px 12px}#card.fol>img{height:48px}#card.fol h2{font-size:17px}#card.fol .fact,#card.fol .bars>:nth-child(-n+2){display:none}#card.fol .mood{margin:2px 0 6px}#card.fol .bars{margin-bottom:10px;display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 8px}
  #hello{left:20px;bottom:calc(98px + var(--sb))}#hello h1{font-size:36px}
  .fh h1{font-size:28px;width:100%}.fh{padding-right:0}.fh .x{right:-8px;top:-6px}.envs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.env{aspect-ratio:1}.env small{display:none}.env b{font-size:16px}
  .sps{grid-template-columns:repeat(2,minmax(0,1fr))}.spc img{height:78px}
