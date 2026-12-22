@@ -33,7 +33,7 @@
   S('hermit', '寄居蟹', 'Dardanus megistos', { w: 'S', t: [22, 28], cm: 12, len: 1, cls: 'crust', yrs: 15, tier: 1, hab: 'crawl', spd: .5, diet: ['detritus', 'algae', 'meat', 'snail'], gape: .3, crush: 1, armor: 2, fact: '长大就要换壳，有时会排成长队按大小依次“搬家”。',
     m: { k: 'hermit', body: ['#c8301c', '#f0e0d0'], shell: ['#d8b890', '#8a5a3a'] } });
   S('isopod', '大王具足虫', 'Bathynomus giganteus', { w: 'S', t: [2, 12], cm: 40, len: 1.7, cls: 'crust', yrs: 25, rare: 2, hab: 'crawl', spd: .4, diet: ['detritus', 'meat', 'fish', 'echi'], gape: .1, armor: 3, deep: 1, fact: '日本鸟羽水族馆的一只曾绝食五年多；遇险会像西瓜虫一样蜷起来。',
-    m: { k: 'isopod', body: ['#b8a8a4', '#e4d8d2'] } });
+    m: { k: 'isopod', body: ['#b09890', '#80686a'] } });
   S('triops', '三眼恐龙虾', 'Triops cancriformis', { w: 'F', t: [18, 28], ph: [7, 9], cm: 7, len: .9, cls: 'crust', yrs: 1, rare: 2, hab: 'crawl', spd: .9, diet: ['detritus', 'algae', 'worm', 'flake', 'crust'], gape: .22, kin: .2, brood: [5, 10], fact: '外形两亿多年几乎没变，干卵可休眠几十年，遇水几周内走完一生。',
     m: { k: 'triops', body: ['#6a6a3a', '#a89a5a'] } });
   S('horseshoe', '中国鲎', 'Tachypleus tridentatus', { w: 'S', t: [16, 28], cm: 60, len: 2.4, cls: 'crust', yrs: 25, rare: 2, hab: 'crawl', spd: .4, diet: ['worm', 'snail', 'detritus'], gape: .2, crush: 1, armor: 3, vol: 500, fact: '四亿年前就长这样；蓝色血液能检测细菌内毒素。在中国是国家二级保护动物。',
@@ -47,7 +47,7 @@
   S('turbo', '蝾螺', 'Turbo fluctuosus', { w: 'S', t: [20, 28], cm: 5, len: .8, cls: 'snail', yrs: 8, hab: 'glass', spd: .14, diet: ['algae', 'detritus'], armor: 2, brood: [1, 3], fact: '礁缸除藻主力，力气大到能推倒小珊瑚。',
     m: { k: 'snail', shell: ['#8a8a6a', '#3a4a34'], foot: '#5a5a4a', turns: 3.2, stripe: 5, tall: 1.1 } });
   S('conesnail', '地纹芋螺（鸡心螺）', 'Conus geographus', { w: 'S', t: [22, 28], cm: 12, len: 1.1, cls: 'snail', yrs: 15, tier: 2, rare: 2, hab: 'crawl', spd: .14, night: 1, diet: ['fish', 'worm'], gape: .8, hunt: 'harpoon', act: 'venom', venom: 1, armor: 2, fact: '射出鱼叉状毒齿，毒液含胰岛素能让鱼群“低血糖昏迷”；对人可致命。',
-    m: { k: 'cone', shell: ['#e8d0b0', '#9a4a26'], foot: '#d8c8b8' } });
+    m: { k: 'cone', shell: ['#e8d0b0', '#9a4a26'], foot: '#a88a74' } });
   S('nudi', '西班牙舞娘', 'Hexabranchus sanguineus', { w: 'S', t: [22, 28], cm: 30, len: 1.4, cls: 'snail', yrs: 1, rare: 1, hab: 'crawl', spd: .25, night: 1, diet: ['coral', 'detritus'], toxic: 1, brood: [2, 4], fact: '受惊时展开裙边般的外套膜，像弗拉明戈舞者一样翻飞游走。',
     m: { k: 'nudi', body: ['#e81a2a', '#ff7a8a'], edge: '#fff0e8', gill: '#ff4a5a' } });
   S('seasheep', '海羊（叶羊）', 'Costasiella kuroshimae', { w: 'S', t: [22, 28], cm: .8, len: .5, cls: 'snail', yrs: .8, rare: 2, hab: 'crawl', spd: .1, diet: ['algae'], brood: [3, 7], fact: '把吃下去的藻类叶绿体“偷”来自己用，是会光合作用的动物。',
@@ -63,7 +63,7 @@
   S('gpo', '北太平洋巨型章鱼', 'Enteroctopus dofleini', { w: 'S', t: [6, 15], cm: 300, len: 3.2, cls: 'ceph', yrs: 4, tier: 3, rare: 1, hab: 'crawl', spd: .8, burst: 2.6, diet: ['crust', 'fish', 'snail', 'meat', 'ceph'], gape: .55, crush: 1, hunt: 'grab', act: 'ink', solo: 1, den: 1, vol: 1500, brood: [2, 5], fact: '会开瓶盖、走迷宫、认人脸；雌性一生产卵一次，守护到饿死。',
     m: { k: 'octo', body: ['#a8321c', '#e88a6a'], arm: 1.35, warts: 1 } });
   S('dumbo', '小飞象章鱼', 'Grimpoteuthis sp.', { w: 'S', t: [1, 9], cm: 25, len: 1.4, cls: 'ceph', yrs: 4, rare: 2, hab: 'hover', z: [.12, .7], spd: .4, diet: ['crust', 'worm', 'plankton'], gape: .12, deep: 1, brood: [1, 3], fact: '扇动一对“大象耳朵”悬停，能生活在 7000 米深的海底。',
-    m: { k: 'dumbo', body: ['#f0a878', '#ffd8b0'], ear: 1 } });
+    m: { k: 'dumbo', body: ['#e07f52', '#f8b98e'], ear: 1 } });
   S('vampsquid', '幽灵蛸（吸血鬼乌贼）', 'Vampyroteuthis infernalis', { w: 'S', t: [1, 9], cm: 30, len: 1.6, cls: 'ceph', yrs: 8, rare: 2, hab: 'hover', z: [.2, .75], spd: .5, diet: ['detritus', 'plankton'], act: 'cloak', deep: 1, brood: [1, 3], fact: '名字吓人却只吃“海雪”；遇敌时把触手翻卷成带刺斗篷，还会喷发光黏液。',
     m: { k: 'dumbo', body: ['#6a1420', '#a82a34'], ear: .75, web: 1, eyeC: '#3a8aff', glow: '#4ab0ff' } });
   S('cuttle', '火焰乌贼', 'Metasepia pfefferi', { w: 'S', t: [23, 28], cm: 8, len: 1.1, cls: 'ceph', yrs: 1.2, tier: 2, rare: 1, hab: 'hover', z: [.03, .3], spd: .4, burst: 2, diet: ['crust', 'fish'], gape: .4, hunt: 'grab', act: 'flash', toxic: 1, brood: [2, 5], fact: '皮肤像霓虹灯一样流动变色，肌肉有毒；常用腹部两个瓣“走路”。',
@@ -117,7 +117,7 @@
   S('manta', '阿氏前口蝠鲼', 'Mobula alfredi', { w: 'S', t: [21, 28], cm: 400, len: 5.6, yrs: 40, rare: 1, z: [.4, .85], spd: 1.5, diet: ['plankton'], ram: 1, vol: 8000, live: 1, brood: [1, 1], fact: '脑容量是鱼类第一，疑似能认出镜中的自己；会翻跟头吃浮游生物。',
     m: { k: 'ray', body: ['#14161c', '#e8ecee'], manta: 1, tail: .5 } });
   S('turtle', '猪鼻龟', 'Carettochelys insculpta', { w: 'F', t: [26, 31], ph: [6.5, 8], cm: 60, len: 2.6, cls: 'rept', yrs: 40, tier: 1, rare: 1, z: [.1, .8], spd: 1, diet: ['plant', 'algae', 'snail', 'crust', 'meat', 'flake', 'fish'], gape: .16, crush: 1, armor: 2, kin: .7, vol: 1000, brood: [1, 1], fact: '唯一长着海龟式鳍状肢的淡水龟，胚胎会等到洪水来临才集体破壳。',
-    m: { k: 'turtle', shell: ['#5a6458', '#8a9484'], skin: ['#6a746c', '#c8ccc0'], pig: 1 } });
+    m: { k: 'turtle', shell: ['#46503f', '#6f7a66'], skin: ['#525c54', '#a9ad9c'], pig: 1 } });
   S('seaturtle', '绿海龟', 'Chelonia mydas', { w: 'S', t: [20, 30], cm: 110, len: 3.6, cls: 'rept', yrs: 80, rare: 1, z: [.2, .9], spd: 1.1, diet: ['plant', 'algae', 'jelly', 'flake'], gape: .5, armor: 3, vol: 5000, brood: [1, 1], fact: '成年后几乎只吃海草；雌龟会跨越上千公里回到出生的沙滩产卵。',
     m: { k: 'turtle', shell: ['#4a3a1e', '#a8803a'], skin: ['#3a3428', '#e0d0a0'], scutes: 1 } });
   S('snapper', '大鳄龟', 'Macrochelys temminckii', { w: 'F', t: [15, 28], ph: [6.5, 8], cm: 80, len: 3, cls: 'rept', yrs: 80, tier: 3, rare: 1, hab: 'crawl', spd: .3, night: 1, diet: ['fish', 'crust', 'snail', 'meat', 'amph'], gape: .5, crush: 1, hunt: 'gulp', act: 'lure', still: 1, armor: 3, vol: 800, brood: [1, 1], fact: '张嘴不动，用舌头上的红色“小虫”钓鱼；咬合能夹断扫帚柄。严禁放生。',

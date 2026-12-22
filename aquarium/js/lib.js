@@ -83,9 +83,9 @@ window.AQ = window.AQ || {};
     /* labyrinth lines */
     maze(col, sc, o = {}) { const { a = 1, w = .16, seed = 3, x: xr = [0, 1], y: yr = [0, 1], sx = 1, warp = 1 } = o; return this._mix(col, (x, y) => { if (x < xr[0] || x > xr[1] || y < yr[0] || y > yr[1]) return 0; const n = fbm2(x * sc * 2 * sx + seed, y * sc + seed, 3) * 5.5 * warp, f = Math.abs((n * 2) % 1 - .5) * 2; return a * smooth(1 - w * 3, 1 - w, f); }); }
     /* overlapping scale edges */
-    scales(nx, ny, col, a = .35, o = {}) { const { x: xr = [.2, 1], y: yr = [0, 1], shine } = o, c2 = shine && Paint.rgb(shine), k = Paint.rgb(col); return this.px((x, y, d, i) => { if (x < xr[0] || x > xr[1] || y < yr[0] || y > yr[1]) return; const fade = clamp((x - xr[0]) * 14) * clamp((1.02 - y) * 6); let v = y * ny, u = x * nx + (Math.floor(v) & 1) * .5; const fu = u % 1, fv = v % 1 - .5, r = Math.hypot(fu * 1.02, fv * 1.15), e = smooth(.62, .95, r) * a * fade; for (let c = 0; c < 3; c++) { d[i + c] = lerp(d[i + c], k[c], e); if (c2) d[i + c] = lerp(d[i + c], c2[c], (1 - smooth(.1, .6, r)) * a * .8 * fade); } }); }
-    speck(a = 18, seed = 1) { return this.px((x, y, d, i) => { const n = (hash2(x * 4096 | 0, (y * 4096 | 0) + seed) - .5) * a + (noise2(x * 60, y * 30) - .5) * a; d[i] += n; d[i + 1] += n; d[i + 2] += n; }); }
-    gill(x = .2, a = .35) { this.curveLine([[x - .035, .22], [x + .01, .42], [x + .012, .62], [x - .03, .86]], `rgba(0,0,0,${a})`, .006); this.curveLine([[x - .04, .24], [x + .004, .42], [x + .006, .62], [x - .036, .86]], `rgba(255,255,255,${a * .35})`, .004); return this; }
+    scales(nx, ny, col, a = .35, o = {}) { this.sc = { nx, ny, col, a, x0: o.x ? o.x[0] : .2, shine: o.shine }; return this; } // → relief baked on the GPU
+    speck(a = 18) { this.grain = a / 18; return this; }
+    gill(x = .2) { this.gl = x; return this; }
   }
 
   /* ───────── Geo: accumulates an animated creature mesh ─────────
@@ -118,7 +118,7 @@ window.AQ = window.AQ || {};
       this.grid(n + cap, seg, (u, v, i) => {
         const e = i > n, ii = Math.min(i, n), t = ii / n, a = v * TAU, r = e ? 1e-4 : val(rad, t, a), B = T[ii].clone().cross(N[ii]), q = pts[ii], fl = o.flat || 1;
         const c = Math.cos(a) * r, s2 = Math.sin(a) * r * fl;
-        return { p: [q.x + N[ii].x * c + B.x * s2, q.y + N[ii].y * c + B.y * s2, q.z + N[ii].z * c + B.z * s2], uv: o.uv ? o.uv(t, v) : [t, v], col: val(o.col, t, a), k: o.k, u: o.u ? val(o.u, t) : t, s: o.s, w: o.w, pv: o.pv, g: val(o.g, t) };
+        return { p: [q.x + N[ii].x * c + B.x * s2, q.y + N[ii].y * c + B.y * s2, q.z + N[ii].z * c + B.z * s2], uv: o.uv ? o.uv(t, v) : [t, v], col: val(o.col, t, a), k: o.k, u: o.u !== undefined ? val(o.u, t) : t, s: o.s, w: o.w, pv: o.pv, g: val(o.g, t) };
       }, { wrap: true, flip: true }); return this;
     }
     ball(c, r, o = {}) {
@@ -128,8 +128,11 @@ window.AQ = window.AQ || {};
         return { p: [c[0] + d[0] * r[0] * m, c[1] + d[1] * r[1] * m, c[2] + d[2] * r[2] * m], uv: o.uv ? o.uv(d, u, v) : [v, u], col: val(o.col, d, u, v), k: o.k, u: val(o.u, d), s: o.s, w: o.w, pv: o.pv, g: val(o.g, d) };
       }, { wrap: true, flip: true });
     }
-    /* eyeball looking along dir; uv.x carries the angular radius for iris shading */
-    eye(c, r, dir, o = {}) { const L = Math.hypot(...dir); dir = dir.map(x => x / L); return this.ball(c, r, Object.assign({ su: 10, sv: 14, k: 9, uv: d => [Math.acos(clamp(d[0] * dir[0] + d[1] * dir[1] + d[2] * dir[2], -1, 1)) / (Math.PI / 2), 0] }, o)); }
+    /* eyeball looking along dir; uv = planar iris coordinates (|uv|=1 at 90° off-axis), interpolates smoothly */
+    eye(c, r, dir, o = {}) {
+      const D = V(...dir).normalize(), up = Math.abs(D.y) > .9 ? V(1, 0, 0) : V(0, 1, 0), X = up.clone().cross(D).normalize(), Y = D.clone().cross(X), q = V(0, 0, 0);
+      return this.ball(c, r, Object.assign({ su: 16, sv: 22, k: 9, uv: d => { q.set(d[0], d[1], d[2]); const a = Math.acos(clamp(q.dot(D), -1, 1)) / (Math.PI / 2), x = q.dot(X), y = q.dot(Y), l = Math.hypot(x, y) || 1, k = o.sq || [1, 1], e = o.comp ? 8 : 0; return [x / l * a * k[0] + e, y / l * a * k[1] + e]; } }, o));
+    }
     cone(a, b, r, o = {}) { const A0 = V(...a), B0 = V(...b); return this.tube([A0, A0.clone().lerp(B0, .5), B0], t => r * (1 - t) + 1e-4, o.seg || 5, o); }
     build(weld = true) {
       const g = new THREE.BufferGeometry(), f = (a, n) => new THREE.Float32BufferAttribute(a, n);
