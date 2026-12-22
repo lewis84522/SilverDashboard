@@ -87,7 +87,7 @@
         x = (R() * 2 - 1) * (hx - .5); const tall = F.h > .45; const kin = CLUMP[type] && !rock && type !== 'carpet' && R() < .72 ? ter.eco.flora.filter(f => f.t === type) : 0; if (kin && kin.length) { const f = kin[(R() * kin.length) | 0], a = R() * TAU; const q = f.s * (.28 + R() * .7); x = clamp(f.x + Math.cos(a) * q, .4 - hx, hx - .4); z = clamp(f.z + Math.sin(a) * q, .4 - hz, hz * .4); } else z = type === 'carpet' || type === 'leaf' ? lerp(hz - .3, -hz * .55, Math.pow(R(), .8)) : tall ? lerp(-hz + .5, hz * .15, Math.pow(R(), 1.5)) : lerp(-hz + .6, hz - .8, R());
         y = ter.ground(x, z); if (!F.litter && ter.top(x, z) > y + .14) continue; if (tall && ter.dens(x, y + H * .22, z) > .7) continue; y -= .03;
       }
-      const s = F.h * H * (.72 + R() * .56), rad = (FOOT[type] || .4) * s; let ok = F.litter || type === 'carpet' || (Math.abs(z) + rad * 1.15 < hz && Math.abs(x) + rad < hx);
+      const s = F.h * H * (.72 + R() * .56) * (F.coral && y > H * .5 ? .62 : 1), rad = (FOOT[type] || .4) * s; let ok = F.litter || type === 'carpet' || (Math.abs(z) + rad * 1.15 < hz && Math.abs(x) + rad < hx);
       if (type !== 'leaf') for (const f of ter.eco.flora) { if (f.t === 'leaf' || ((f.t === 'carpet') !== (type === 'carpet'))) continue; const need = (rad + (FOOT[f.t] || .4) * f.s) * (F.coral ? .86 : .8), dx = f.x - x, dy = f.y - y, dz = f.z - z; if (dx * dx + dy * dy + dz * dz < need * need) { ok = false; break; } }
       if (!ok) { continue; }
       best = { t: type, x: +x.toFixed(2), y: +y.toFixed(2), z: +z.toFixed(2), s: +s.toFixed(3), r: +(R() * TAU).toFixed(2), n: n.map(v => +clamp(v, -1, 1).toFixed(2)), g: o.g !== undefined ? o.g : 1, h: F.hues ? (R() * F.hues.length) | 0 : 0, hp: 1, v: (R() * 3) | 0 }; break;

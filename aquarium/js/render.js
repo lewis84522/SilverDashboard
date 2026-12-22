@@ -7,7 +7,7 @@
   const U = A.U = {
     uTime: { value: 0 }, uCaus: { value: null }, uCauScale: { value: 9 }, uCauStr: { value: 1 }, uSun: { value: new THREE.Vector3(.18, 1, .22).normalize() },
     uBox: { value: new THREE.Vector3(13, 13, 5.5) }, uLevel: { value: 12 }, uTop: { value: C('#2aa7c4') }, uDeep: { value: C('#04283c') }, uFog: { value: .045 }, uAbs: { value: new THREE.Vector3(.05, .012, .008) },
-    uAlgae: { value: 0 }, uGlow: { value: .3 }, uDay: { value: 1 }, uMurk: { value: 0 }, uFlow: { value: 1 },
+    uAlgae: { value: 0 }, uGlow: { value: .3 }, uDay: { value: 1 }, uMurk: { value: 0 }, uFlow: { value: 1 }, uCut: { value: new THREE.Vector4() }, uCutR: { value: 0 },
     uOcc: { value: null }, uOccS: { value: new THREE.Vector3(1, 1, 1) }, uOccO: { value: new THREE.Vector3() }, uOccOn: { value: 0 }, uPrev: { value: null }, uVP: { value: new THREE.Matrix4() },
   };
   const WATER_FN = A.WATER_FN = `
@@ -37,7 +37,10 @@ float volAO(vec3 p,vec3 n){ if(uOccOn<.5) return 1.; float a=max(0.,occ(p+n*.7)-
         .replace('#include <begin_vertex>', v.deform ? `vec3 transformed=dP;` : '#include <begin_vertex>')
         .replace('#include <project_vertex>', `#include <project_vertex>\nvec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvWP=(modelMatrix*wq).xyz;`);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vWP;\n${WATER_FN}\n${f.pars || ''}`)
+        .replace('#include <common>', `#include <common>\nvarying vec3 vWP; ${o.cut ? 'uniform vec4 uCut; uniform float uCutR;' : ''}\n${WATER_FN}\n${f.pars || ''}`)
+        .replace('#include <clipping_planes_fragment>', o.cut ? `#include <clipping_planes_fragment>
+/* while following an animal, whatever stands between it and the lens dissolves */
+if(uCutR>0.){ vec3 cv=uCut.xyz-cameraPosition,cr=vWP-cameraPosition; float L=length(cv),t=dot(cr,cv)/L,q=length(cr-cv*(t/L))/(max(t,.01)/L*uCutR*2.6); float keep=max(smoothstep(L-uCutR*1.5,L-uCutR*.6,t),smoothstep(.62,1.15,q)*smoothstep(L*.3,L*.55,t)); if(keep<.98&&(1.-uCut.w)+uCut.w*keep<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard; }` : '#include <clipping_planes_fragment>')
         .replace('#include <map_fragment>', f.map === undefined ? '#include <map_fragment>' : f.map)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${f.rough || ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>\n${f.color || ''}`)
@@ -218,7 +221,7 @@ void main(){ vec2 p=vec2(vUv.x,1.-vUv.y); float h=H(p); float E=edge,A=ao,Rr=ro,
       if (canvas && !fins && M.bake) { const hi = A.engine.q.hi, rts = A.bakeSkin(canvas, M.bake, lo ? 512 : M.bake.big && hi ? 2048 : 1024); own.push(...rts); ta = rts[0].texture; tnm = rts[1].texture; mode = 1; }
       else if (canvas) { ta = tex(canvas); own.push(ta); mode = fish && fins ? 2 : 3; }
       const em = M.emis && !fins ? tex(M.emis) : whiteTex(); if (M.emis && !fins) own.push(em);
-      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: fins ? Math.min(.7, sh[2] + .15) : sh[2], metalness: fins ? 0 : sh[1] * .6, side: THREE.DoubleSide, transparent: !!tr, depthWrite: !tr, alphaTest: fins && M.finSolid ? .35 : 0, alphaToCoverage: !!(fins && M.finSolid), opacity: m.trans && !fins ? m.trans : 1, envMapIntensity: M.add ? 2 : 1.15 });
+      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: fins ? Math.min(.7, sh[2] + .15) : sh[2], metalness: fins ? 0 : sh[1] * .6, side: THREE.DoubleSide, transparent: !!tr, depthWrite: !tr, alphaTest: fins && M.finSolid ? .35 : tr && fins ? .03 : 0, alphaToCoverage: !!(fins && M.finSolid), opacity: m.trans && !fins ? m.trans : 1, envMapIntensity: M.add ? 2 : 1.15 });
       const det = !fish && M.det && !(fins && M.add) ? M.det : [0, 0, 0, 1];
       const uni = { uW: { value: new THREE.Vector4(...W) }, uX: { value: new THREE.Vector4(...X) }, uSSS: { value: C(M.sss || m.sss || '#000').multiplyScalar(.5) }, uSh: { value: new THREE.Vector4(sh[0], sh[1], sh[2], m.rings ? 6 : m.glow ? 1.5 : 0) }, uFlash: { value: M.flash || 0 }, uEm: { value: em }, uHasEm: { value: M.emis && !fins ? 1 : 0 }, uTA: { value: ta }, uTN: { value: tnm }, uMode: { value: mode }, uRay: { value: new THREE.Vector4(...(M.rays || [0, 0, 0, 0])) }, uDet: { value: new THREE.Vector4(...det) }, uFinA: { value: M.finSolid ? 1 : .5 } };
       patch(mat, { key: 'c' + model + (fins ? 'f' : ''), uniforms: uni, vert: { pars: ANIM_PARS, deform: HEAD + ANIM[model] }, frag: FRAG, caus: fins ? .5 : 1 });
@@ -238,7 +241,7 @@ void main(){ vec2 p=vec2(vUv.x,1.-vUv.y); float h=H(p); float E=edge,A=ao,Rr=ro,
       for (const p of [a.body, a.fins]) if (p) {
         const g = p.geo.clone(); g.setAttribute('iA', this.iA); g.setAttribute('iB', this.iB); const q = new THREE.InstancedMesh(g, p.mat, cap);
         if (im) q.instanceMatrix = im; else { im = q.instanceMatrix; im.setUsage(THREE.DynamicDrawUsage); }
-        q.frustumCulled = false; q.count = 0; if (p.dep) { q.customDepthMaterial = p.dep; q.castShadow = true; } q.receiveShadow = !p.tr; q.renderOrder = p.tr ? 5 : 0; scene.add(q); this.meshes.push(q);
+        q.frustumCulled = false; q.count = 0; if (p.dep) { q.customDepthMaterial = p.dep; q.castShadow = true; } q.receiveShadow = !p.tr; q.userData.fin = p === a.fins && p.tr && a.body && !a.body.tr; q.renderOrder = p.tr ? 5 : 0; scene.add(q); this.meshes.push(q);
       } this.im = im;
     }
     set count(n) { this.meshes.forEach(m => m.count = n); } get count() { return this.meshes[0].count; }
@@ -289,9 +292,13 @@ void main(){ float z=texture2D(tD,vUv).r; vec4 w=iVP*vec4(vUv*2.-1.,z*2.-1.,1.);
       this.mUp = fsq(`varying vec2 vUv; uniform sampler2D t,b; uniform vec2 d; void main(){ vec3 c=vec3(0.); for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++) c+=texture2D(t,vUv+vec2(i,j)*d).rgb*(i==0&&j==0?.25:(i==0||j==0)?.125:.0625); gl_FragColor=vec4(c*.85+texture2D(b,vUv).rgb,1.); }`, { t: T(), b: T(), d: { value: new THREE.Vector2() } });
       this.mOut = fsq(`varying vec2 vUv; uniform sampler2D tC,tB,tV,tH,tD; uniform float bloom,expo,time,near,far,focus,ap,fade,sat; uniform vec2 px; uniform vec3 tintc;
 float lin(float z){ return near*far/(far-z*(far-near)); }
+float coc(float d){ return clamp((abs(d-focus)-focus*.07)/focus*ap,0.,1.); }
 vec3 aces(vec3 v){ v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v; vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.432951)+.238081; return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.); }
 void main(){ vec2 q=vUv-.5; float r2=dot(q,q); vec2 ca=q*r2*.006; vec3 c=vec3(texture2D(tC,vUv+ca).r,texture2D(tC,vUv).g,texture2D(tC,vUv-ca).b);
- if(ap>0.){ float d=lin(texture2D(tD,vUv).r),co=clamp((abs(d-focus)-focus*.06)/focus*ap,0.,1.); vec3 b=texture2D(tH,vUv).rgb; vec3 b2=(texture2D(tH,vUv+px*4.).rgb+texture2D(tH,vUv-px*4.).rgb+texture2D(tH,vUv+vec2(px.x,-px.y)*4.).rgb+texture2D(tH,vUv+vec2(-px.x,px.y)*4.).rgb)*.25; c=mix(c,mix(b,b2,co),smoothstep(.0,.6,co)); }
+ if(ap>.02){ float d=lin(texture2D(tD,vUv).r),co=coc(d),H=1./px.y,R=co*H*.0105; if(R>.35){ vec3 s=vec3(0.); float w=0.,a0=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.283;
+  /* round bokeh; a sharp subject in front never smears into the soft background */
+  for(int i=0;i<24;i++){ float fi=float(i),r=sqrt((fi+.5)/24.)*R,an=fi*2.39996+a0; vec2 u=vUv+vec2(cos(an),sin(an))*r*px; float dz=lin(texture2D(tD,u).r),k=dz<d-.4?clamp(coc(dz)*H*.0105-r+.6,0.,1.):1.; s+=min(texture2D(tH,u).rgb,vec3(6.))*k; w+=k; }
+  if(w>.01) c=mix(c,s/w,smoothstep(.35,1.6,R)); } }
  c+=texture2D(tV,vUv).rgb; c+=texture2D(tB,vUv).rgb*bloom; c*=expo*tintc; c=aces(c); float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,sat);
  c=pow(c,vec3(1./2.2)); c*=1.-r2*.62; c+=(fract(sin(dot(gl_FragCoord.xy+time,vec2(12.9898,78.233)))*43758.5453)-.5)*.014; gl_FragColor=vec4(c*fade,1.); }`, { tC: T(), tB: T(), tV: T(), tH: T(), tD: T(), bloom: { value: .16 }, expo: { value: 1.05 }, time: { value: 0 }, near: { value: .3 }, far: { value: 220 }, focus: { value: 20 }, ap: { value: 0 }, fade: { value: 1 }, sat: { value: 1.12 }, px: { value: new THREE.Vector2() }, tintc: { value: C('#fff') } });
     }

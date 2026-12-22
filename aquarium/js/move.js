@@ -187,10 +187,19 @@
   /* ───────── hand positions to the renderer ───────── */
   P.syncPools = function () {
     const w = this.w; if (!w) return; const by = {}; for (const a of this.ag) (by[a.s] = by[a.s] || []).push(a); for (const c of this.eco.corpses) (by[c.s] = by[c.s] || []).push(c); const scene = w.scene, m = this._m, X = this._x, Y = this._y, Z = this._z, hi = w.e.q.hi;
-    for (const s in this.pools) if (!by[s]) { this.pools[s].pool.count = 0; }
+    const cam = w.e.cam, cp = cam.position, tn = 1 / (2 * Math.tan(cam.fov * Math.PI / 360)), now = performance.now(), fol = w.cam.follow;
+    for (const s in this.pools) if (!by[s]) { const p = this.pools[s]; for (const k of ['lo', 'hi']) if (p[k]) p[k].pool.count = 0; }
+    const make = (sp, need, lo) => { const cap = Math.min(200, Math.ceil(need * 1.6) + (lo ? 5 : 2)); A.paintLo = lo; const pool = new A.Pool(sp, cap, scene); A.paintLo = false; return { pool, cap, n: 0 }; };
     for (const s in by) {
-      const L = by[s], sp = A.SP[s]; let p = this.pools[s]; const need = L.length; if (!p || p.cap < need) { const lo = p ? p.lo : !hi || need > 9 && sp.len < 1.3 || sp.brood[1] > 6 && sp.len < 1; if (p) p.pool.dispose(); const cap = Math.min(200, Math.ceil(need * 1.6) + 5); A.paintLo = lo; p = this.pools[s] = { pool: new A.Pool(sp, cap, scene), cap, lo }; A.paintLo = false; } const pool = p.pool, k = sp.m.k; let n = 0;
+      const L = by[s], sp = A.SP[s], p = this.pools[s] || (this.pools[s] = { lo: null, hi: null, t: 0 }), k = sp.m.k; let big = 0;
+      /* near animals get the full sculpt, far ones a light one */
+      for (const a of L) { const f = sp.len * a.g * tn / (Math.hypot(a.px === undefined ? a.x - cp.x : a.px - cp.x, (a.py === undefined ? a.y : a.py) - cp.y, (a.pz === undefined ? a.z : a.pz) - cp.z) + .1); a.near = (hi || fol) && f > (a.near ? .19 : .25) && a.ph !== undefined; if (a.near) big++; }
+      if (big && (!p.hi || p.hi.cap < big)) { if (now - (this.hiT || 0) > 450 && this.speed < 120) { this.hiT = now; if (p.hi) p.hi.pool.dispose(); p.hi = make(sp, big, false); } }
+      if (big) p.t = now; else if (p.hi && now - p.t > 25000) { p.hi.pool.dispose(); A.disposeSpecies(s); p.hi = null; }
+      if (!p.lo || p.lo.cap < L.length) { if (p.lo) p.lo.pool.dispose(); p.lo = make(sp, L.length, true); }
+      p.lo.n = 0; if (p.hi) p.hi.n = 0;
       for (const a of L) {
+        const tgt = a.near && p.hi && p.hi.n < p.hi.cap ? p.hi : p.lo; if (tgt.n >= tgt.cap) continue; const pool = tgt.pool;
         const dead = a.ph === undefined, l = sp.len * a.g * (dead ? 1 : lerp(.3, 1, a.fade)); let px, py, pz; if (dead) { px = a.x || 0; py = a.y || 0; pz = a.z || 0; X.set(Math.cos(a.r), .1, -Math.sin(a.r)).normalize(); Y.set(sp.cls === 'fish' ? .1 : 0, sp.cls === 'fish' ? -.85 : .4, .6).normalize(); Z.crossVectors(X, Y).normalize(); Y.crossVectors(Z, X); }
         else {
           px = a.px; py = a.py; pz = a.pz; if (a.surf > 0) { const c = Math.cos(a.hd2), q = Math.sin(a.hd2); if (a.surf < 3) { X.set(c, q, 0); Y.set(0, 0, a.surf === 1 ? -1 : 1); } else { X.set(0, q, c); Y.set(a.surf === 3 ? 1 : -1, 0, 0); } Z.crossVectors(X, Y); }
@@ -199,13 +208,13 @@
           if (k === 'nautilus') { X.multiplyScalar(-1); Z.multiplyScalar(-1); }
         }
         m.makeBasis(X, Y, Z); const e = m.elements; for (let i = 0; i < 11; i++) if (i % 4 !== 3) e[i] *= l; e[12] = px; e[13] = py; e[14] = pz; const v = dead ? lerp(.8, .45, clamp(a.t / 2)) : (.93 + (a.c || .5) * .14) * lerp(.72, 1, clamp(a.hp * 1.6)), pale = dead ? .4 : clamp((a.st - .4) * .5, 0, .28), g = dead ? .95 : 1;
-        pool.write(n++, m, dead ? 0 : a.ph, dead ? 0 : a.amp, dead ? .3 : a.bend, dead ? .3 : a.act, v * (1 + pale * .4), v * g * (1 + pale * .5), v * (1 + pale * .5) * (dead ? .85 : 1), dead ? 0 : a.ext); if (n >= p.cap) break;
-      } pool.count = n; pool.flush();
+        pool.write(tgt.n++, m, dead ? 0 : a.ph, dead ? 0 : a.amp, dead ? .3 : a.bend, dead ? .3 : a.act, v * (1 + pale * .4), v * g * (1 + pale * .5), v * (1 + pale * .5) * (dead ? .85 : 1), dead ? 0 : a.ext);
+      } for (const q of [p.lo, p.hi]) if (q) { q.pool.count = q.n; q.pool.flush(); for (const h of q.pool.meshes) if (h.userData.fin) h.material.depthWrite = !!w.dof; }
     }
     const fd = {}; for (const f of this.food) (fd[f.id] = fd[f.id] || []).push(f); for (const k of ['flake', 'pellet', 'worm', 'shrimp', 'meat', 'fishmeat', 'leaf', 'wafer']) w.drawFood(k, fd[k] || []);
     const eg = []; for (const e of this.eco.eggs) { const r = A.rng((e.x * 91 + e.z * 57) | 0); for (let i = 0; i < Math.min(16, e.n * 2); i++) { const an = r() * TAU, d = Math.sqrt(r()) * .28; eg.push({ x: e.x + Math.cos(an) * d, y: e.y + r() * .05, z: e.z + Math.sin(an) * d, s: .055 }); } } w.drawFood('egg', eg);
   };
-  P.disposePools = function () { for (const s in this.pools) { this.pools[s].pool.dispose(); A.disposeSpecies(s); A.disposeSpecies(s + '|lo'); } this.pools = {}; };
+  P.disposePools = function () { for (const s in this.pools) { for (const k of ['lo', 'hi']) if (this.pools[s][k]) this.pools[s][k].pool.dispose(); A.disposeSpecies(s); A.disposeSpecies(s + '|lo'); } this.pools = {}; };
   P.pick = function (ray) { let best = null, bd = 1e9; for (const a of this.ag) { const L = len(a), cx = a.px - ray.o.x, cy = a.py + (a.sp.hab === 'crawl' || a.sp.hab === 'sess' ? L * .15 : 0) - ray.o.y, cz = a.pz - ray.o.z, t = cx * ray.d.x + cy * ray.d.y + cz * ray.d.z; if (t < 0) continue; const d = Math.sqrt(Math.max(0, cx * cx + cy * cy + cz * cz - t * t)), r = L * .36 + .22; if (d < r) { const s = t + d * 3; if (s < bd) { bd = s; best = a; } } } return best; };
   P.add = function (s, n, x, z) { const t = this.ter, out = []; for (let i = 0; i < n && this.ag.length < 200; i++) { const r = A.mkAnimal(this.eco, s), sp = A.SP[s]; if (x !== undefined && sp.hab !== 'sess') r.p = [clamp(x + (R() - .5) * 1.6, -t.hx + 1, t.hx - 1), sp.hab === 'crawl' || sp.hab === 'glass' ? t.level * .9 : t.level - .5 - sp.len * .2, clamp((z || 0) + (R() - .5) * 1.4, -t.hz + .6, t.hz - .6)]; const a = this.spawn(r); if (sp.hab === 'glass' && r.p) a.surf = a.gs = 0; a.scare = .6; a.fx = R() - .5; a.fy = -.6; a.fz = R() - .5; this.ag.push(a); out.push(a); } this._count(); if (this.w && x !== undefined) { this.w.ripple(x, z || 0, .4); this.w.bubbles(x, t.level - .6, z || 0, 10, .07, .8); } this.log('add', `放入${A.SP[s].n} ${out.length} 只`, { g: 'add' + s, n: out.length, f: k => `放入${A.SP[s].n} ${k} 只` }); return out; };
   P.net = function (a) { this.remove(a); this._count(); if (this.w) this.w.bubbles(a.px, a.py, a.pz, 6, .06, .5); this.log('add', `捞出一只${a.sp.n}`, { g: 'net' + a.s, f: n => `捞出 ${n} 只${a.sp.n}` }); };

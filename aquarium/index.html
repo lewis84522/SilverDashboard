@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>活水生态缸</title>
+<meta name="claude:search" content="一个逼真的三维水族箱模拟器：在 135 种水族生物（螳螂虾、食人鱼、电鳗、深海鮟鱇和许多冷门物种）里挑选搭配，选环境、水温和设备后开缸，看群落捕食、繁殖、老去。可以投食、放石头镜子等障碍物、敲玻璃、换水、刮藻，用时间加速看整缸几百天的变化，并保存多个生态。深色全屏画面。Aquarium simulator, fish tank game, ecosystem sandbox.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="tank" aria-label="水族箱三维画面。拖动转动视角，滚轮或双指缩放，点击生物查看。" tabindex="0"></canvas>
+
+<header id="top">
+  <button id="lib-btn" class="tankname" type="button" aria-label="打开生态库"><span data-i="stack"></span><span class="nm"><b id="t-name">水族箱</b><small id="t-sub">正在准备</small></span></button>
+  <span class="sp"></span>
+  <button id="new-btn" class="ic txt" type="button"><span data-i="plus"></span><span>新建</span></button>
+  <button id="home-btn" class="ic" type="button" aria-label="回到全景" title="回到全景"><span data-i="frame"></span></button>
+  <button id="shot-btn" class="ic" type="button" aria-label="截图" title="截图" hidden><span data-i="camera"></span></button>
+  <button id="snd-btn" class="ic" type="button" aria-label="打开声音" aria-pressed="false" title="声音"><span data-i="mute"></span></button>
+  <button id="side-btn" class="ic txt" type="button" aria-expanded="false" aria-controls="side"><span data-i="pulse"></span><span>状态</span></button>
+  <claude-share></claude-share>
+</header>
+
+<div id="tag" hidden></div>
+<div id="alerts" role="status" aria-live="polite"></div>
+
+<section id="hello" hidden>
+  <h1>一缸活的水</h1>
+  <p>这是示例生态，里面的动物会觅食、打斗、繁殖、老去。加快时间，看它长成另一片礁石；或者从 <span id="n-sp">135</span> 种生物里搭一缸你自己的。</p>
+  <div class="row"><button id="hello-new" class="pri" type="button">新建我的生态</button><button id="hello-stay" type="button">先看看这一缸</button></div>
+</section>
+
+<section id="card" aria-label="生物资料" hidden></section>
+
+<aside id="side" aria-label="生态状态" hidden>
+  <div class="tabs" role="tablist" id="side-tabs"></div>
+  <button class="x" id="side-x" type="button" aria-label="关闭状态面板"><span data-i="x"></span></button>
+  <div id="side-body"></div>
+</aside>
+
+<div id="dock">
+  <div id="tray" hidden></div>
+  <div id="bar">
+    <div id="time" role="group" aria-label="时间流速"></div>
+    <nav id="tools" aria-label="互动工具"></nav>
+  </div>
+</div>
+
+<div id="setup" class="full" role="dialog" aria-modal="true" aria-label="新建生态" hidden></div>
+<div id="lib" class="full" role="dialog" aria-modal="true" aria-label="生态库" hidden></div>
+<div id="pick" class="full" role="dialog" aria-modal="true" aria-label="选择生物" hidden></div>
+<div id="modal" hidden></div>
+
+<div id="boot"><div><h1>活水生态缸</h1><p id="boot-t">正在取来三维图形库</p><div class="pb"><i id="boot-b" style="width:12%"></i></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://unpkg.com/three@0.159.0/build/three.min.js"><\/script>')</script>
+<script src="js/lib.js"></script>
+<script src="js/species-fish.js"></script>
+<script src="js/species-other.js"></script>
+<script src="js/models-fish.js"></script>
+<script src="js/models-crust.js"></script>
+<script src="js/models-soft.js"></script>
+<script src="js/models-verts.js"></script>
+<script src="js/env.js"></script>
+<script src="js/flora.js"></script>
+<script src="js/terrain.js"></script>
+<script src="js/render.js"></script>
+<script src="js/tiles.js"></script>
+<script src="js/world.js"></script>
+<script src="js/eco.js"></script>
+<script src="js/move.js"></script>
+<script src="js/store.js"></script>
+<script src="js/main.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

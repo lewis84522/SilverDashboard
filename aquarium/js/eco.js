@@ -25,12 +25,13 @@
   const D = {}; // diet lookup sets
   A.eats = (sp, tag) => { const d = D[sp.id] || (D[sp.id] = new Set(sp.diet)); return d.has(tag); };
   A.preyTag = sp => CLS[sp.cls] || 'fish';
-  A.mass = (sp, g = 1) => { const k = { snail: .3, cnid: .3, echi: .3, jelly: .15, crust: .4, insect: .4 }[sp.cls] || 1; return .012 * k * Math.pow(Math.min(sp.cm, 260) * g, 2); };
+  const SLIM = { eeel: .4, moray: .3, oarfish: .16, hagfish: .3, lamprey: .3, wolfeel: .35, lungfish: .5, gulper: .2, gardeneel: .15, spidercrab: .12, gpo: .25, blacktip: .7, barracuda: .5, manta: .5, mola: 1.2, bichir: .5, seahorse: .4, seadragon: .3 };
+  A.mass = (sp, g = 1) => { const k = SLIM[sp.id] || { snail: .3, cnid: .3, echi: .3, jelly: .15, crust: .4, insect: .4, worm: .02, ceph: .5 }[sp.cls] || 1; return .012 * k * Math.pow(Math.min(sp.cm, 260) * g, 2); };
   const SYM = { anemone: ['anemone', 'carpet'], pistol: ['pistol'] };
   A.friends = (a, b) => (a.sym && SYM[a.sym].includes(b.id)) || (b.sym && SYM[b.sym].includes(a.id)) || a.clean || b.clean;
   /* could p (at size pg) take q (at size qg)? pack = how many hunters are together */
   A.canEat = (p, pg, q, qg, pack = 1) => {
-    if (p === q && qg > pg * .35) return false; if (A.friends(p, q)) return false; if (!A.eats(p, A.preyTag(q))) return false;
+    if (p === q && (qg > pg * .35 || p.cls === 'jelly' || p.cls === 'cnid' || p.live)) return false; if (A.friends(p, q)) return false; if (!A.eats(p, A.preyTag(q))) return false;
     const lp = p.len * pg, lq = q.len * qg; if (p.gape < .13 && lq > lp * .2) return false; const reach = p.gape * (p.hunt === 'pack' ? 1 + Math.min(1.1, (pack - 1) * .2) : 1);
     if (lq > lp * reach) return false; if (q.armor > 1 && !(p.crush && (q.armor < 3 || p.tier > 2))) return false; if (q.toxic === 2 && qg > .4) return false; if (q.still && q.tier > 1 && qg > .5) return false; return true;
   };
@@ -58,7 +59,7 @@
     const E = A.ENV[cfg.env], w = E.any ? cfg.w || 'S' : E.w, seed = cfg.seed || (R() * 1e6 | 0) + 1;
     const eco = { v: 1, id: A.newId(), name: cfg.name || E.n, env: cfg.env, w, tank: cfg.tank, seed, created: Date.now(), updated: Date.now(), time: .42, set: { temp: cfg.temp === undefined ? E.temp : cfg.temp, light: cfg.light === undefined ? .7 : cfg.light, hours: cfg.hours === undefined ? 10 : cfg.hours, flow: cfg.flow === undefined ? E.flow : cfg.flow, filter: cfg.filter === undefined ? .7 : cfg.filter, air: cfg.air === undefined ? .4 : cfg.air, autofeed: cfg.autofeed === undefined ? 1 : +cfg.autofeed, autowc: cfg.autowc === undefined ? 1 : +cfg.autowc },
       water: { nh3: cfg.cycled === false ? .15 : .01, no2: .01, no3: cfg.cycled === false ? 1 : 6, o2: 7.6, temp: cfg.temp === undefined ? E.temp : cfg.temp, ph: E.ph, algae: .05, detritus: .08, bac: cfg.cycled === false ? .06 : .8, turb: .02, plank: .35 }, props: [], flora: [], animals: [], eggs: [], corpses: [], log: [], hist: { step: .25, last: -9, t: [], pop: [], nh3: [], no2: [], no3: [], o2: [], alg: [], bio: [], temp: [], sp: {} }, stats: { born: 0, died: 0, eaten: 0, max: 0 }, aid: 1, pid: 1 };
-    A.furnish(eco, { hard: cfg.hard, flora: cfg.flora });
+    A.lastTer = A.furnish(eco, { hard: cfg.hard, flora: cfg.flora });
     for (const { s, n } of cfg.list || []) for (let i = 0; i < n; i++) eco.animals.push(A.mkAnimal(eco, s));
     return eco;
   };
@@ -70,7 +71,7 @@
   A.Sim = class {
     constructor(eco, ter, world) {
       this.eco = eco; this.ter = ter; this.w = world || null; this.V = A.tank(eco.tank).L; this.E = A.ENV[eco.env]; this.ag = []; this.food = []; this.acc = 0; this.flAcc = 0; this.cap = world && !world.e.q.hi ? 110 : 160; this.speed = 1; this.t = 0; this.toasts = [];
-      eco.animals.forEach(r => this.ag.push(this.spawn(r))); this._count(); if (this.initMove) this.initMove();
+      eco.animals.forEach(r => this.ag.push(this.spawn(r))); this._count(); this._flora(0); if (this.initMove) this.initMove();
     }
     _count() { const c = {}; for (const a of this.ag) c[a.s] = (c[a.s] || 0) + 1; this.cnt = c; let m = 0; for (const a of this.ag) m += A.mass(a.sp, a.g); this.den = m / this.V; }
     get hour() { return (this.eco.time % 1) * 24; } get day() { return Math.floor(this.eco.time) + 1; }
@@ -81,7 +82,7 @@
 
     _water(dt) {
       const q = this.eco.water, s = this.eco.set, L = this.lightNow(), den = this.den, pm = this.pm || 0, T = q.temp, hot = Math.pow(1.055, T - 24);
-      const ex = den * 3.6 * hot * (.55 + .45 * (this.fed || .5)), rot = q.detritus * .12 * hot, cor = (this.eco.corpses.length ? this.eco.corpses.reduce((a, c) => a + A.mass(A.SP[c.s], c.g), 0) / this.V * 7 : 0); q.nh3 += (ex + rot + cor) * dt;
+      const ex = den * 11 * hot * (.55 + .45 * (this.fed || .5)), rot = q.detritus * .12 * hot, cor = (this.eco.corpses.length ? this.eco.corpses.reduce((a, c) => a + A.mass(A.SP[c.s], c.g), 0) / this.V * 7 : 0); q.nh3 += (ex + rot + cor) * dt;
       const cap = q.bac * (.35 + 3.4 * s.filter) * hot, n1 = Math.min(q.nh3, cap * q.nh3 / (q.nh3 + .16) * dt), n2 = Math.min(q.no2, cap * 1.25 * q.no2 / (q.no2 + .14) * dt); q.nh3 -= n1; q.no2 += n1 - n2; q.no3 += n2;
       const up = Math.min(q.no3, pm * (.25 + 1.8 * L) * q.no3 / (q.no3 + 6) * dt); q.no3 -= up; q.nh3 -= Math.min(q.nh3, pm * .5 * L * q.nh3 / (q.nh3 + .3) * dt); q.no3 -= q.no3 * .006 * dt;
       q.bac += (.42 * q.bac * (1 - q.bac) * (q.nh3 + q.no2) / (q.nh3 + q.no2 + .12) * (s.filter > .02 ? 1 : .25) - .012 * q.bac * (1 - s.filter)) * dt + .002 * dt; q.bac = clamp(q.bac, .01, 1);
@@ -102,8 +103,8 @@
         if (eats('algae') && a.h > .12) { const k = Math.min(a.h, .75 * q.algae / (q.algae + .08) * dt); a.h -= k; gz += k / dt * m * .55 * (sp.diet[0] === 'algae' ? 1.7 : .6); } if (eats('detritus') && a.h > .12) { const k = Math.min(a.h, .7 * q.detritus / (q.detritus + .07) * dt); a.h -= k; sc += k / dt * m * .4 * (sp.diet[0] === 'detritus' ? 1.6 : .5); }
         if (eats('plankton') && a.h > .1) { const pr = sp.diet[0] === 'plankton' || sp.diet[1] === 'plankton' && sp.cls !== 'fish' ? 1 : .22, k = Math.min(a.h, .85 * pr * q.plank / (q.plank + .25) * dt); a.h -= k; fl += k / dt * m * .02 / Math.sqrt(this.V / 600); } if (eats('light')) a.h -= Math.min(a.h, L * .5 * dt);
         if (eats('plant') && a.h > .3 && R() < dt * 2.4) bite = this._nibble(a, 'plant'); if (eats('coral') && a.h > .25 && R() < dt * 2) bite = this._nibble(a, 'coral');
-        if (this.macroMeal) { const ok = ['flake', 'meat', 'worm', 'plankton', 'crust', 'algae'].some(eats); if (ok) a.h = Math.min(a.h, .12 + R() * .2); }
-        if (macro && a.h > (sp.tier > 2 ? .34 : .42) && sp.gape >= .13) this._macroHunt(a, dt);
+        if (this.macroMeal) { const ok = ['flake', 'meat', 'worm', 'plankton', 'crust', 'algae'].some(eats); if (ok) a.h = Math.min(a.h, sp.tier > 1 ? .26 + R() * .3 : .12 + R() * .2); }
+        if (macro && a.h > (sp.tier > 1 ? .24 : .38) && sp.gape >= .13) this._macroHunt(a, dt);
         a.h = clamp(a.h, 0, 1.25); fedS += 1 - Math.min(1, a.h);
         /* stress */
         const S = {}; const tM = Math.max(0, sp.t[0] - q.temp, q.temp - sp.t[1]); S.temp = Math.min(1.1, tM / 5); S.nh3 = Math.max(0, q.nh3 - .12) * .62; S.no2 = Math.max(0, q.no2 - .35) * .22; const need = sp.ram || sp.spd > 1.8 ? 5.4 : sp.cls === 'fish' ? 4.4 : 3; S.o2 = Math.max(0, need - q.o2) * .36 * (sp.id === 'lungfish' || sp.id === 'betta' || sp.id === 'paradise' || sp.id === 'gar' || sp.cls === 'rept' ? .15 : 1);
@@ -119,7 +120,7 @@
     }
     _nibble(a, kind) { const L = this.eco.flora, n = L.length; for (let k = 0; k < 8; k++) { const f = L[R() * n | 0]; if (!f) return 0; const F = A.FLORA[f.t]; if (!F[kind] || f.hp <= 0) continue; const b = clamp(A.mass(a.sp, a.g) * .02, .015, .3); if (kind === 'plant') { f.g -= b / (f.s + .4); if (f.g < .08) L.splice(L.indexOf(f), 1); } else f.hp -= b * .4; a.h -= .14; this.floraDirty = 1; return 1; } return 0; }
     _macroHunt(a, dt) {
-      const pk = this.cnt[a.s] || 1, L = this.ag, n = L.length, k = 1.5 * (a.h - .25) * (a.sp.still || a.sp.cls === 'cnid' ? .3 : 1); if (R() > dt * k * 6) return; for (let i = 0; i < 7; i++) { const b = L[R() * n | 0]; if (!b || b === a || b.hp <= 0 || !A.canEat(a.sp, a.g, b.sp, b.g, pk)) continue; const safe = clamp(this.eco.flora.length / 500 + this.ter.hides.length / 40, 0, .6) + (b.sp.spd > a.sp.spd * (a.sp.burst || 2) * .7 ? .2 : 0) + (b.sp.toxic || b.sp.act === 'inflate' ? .35 : 0); if (R() < safe) continue; this.kill(b, a); return; }
+      const pk = this.cnt[a.s] || 1, L = this.ag, n = L.length, k = 1.2 * (a.h - .18) * (a.sp.tier > 1 ? 1.4 : 1) * (a.sp.still || a.sp.cls === 'cnid' ? .3 : 1); if (R() > dt * k * 6) return; for (let i = 0; i < 7; i++) { const b = L[R() * n | 0]; if (!b || b === a || b.hp <= 0 || !A.canEat(a.sp, a.g, b.sp, b.g, pk)) continue; const safe = clamp(this.eco.flora.length / 500 + this.ter.hides.length / 40, 0, .6) + (b.sp.spd > a.sp.spd * (a.sp.burst || 2) * .7 ? .2 : 0) + (b.sp.toxic || b.sp.act === 'inflate' ? .35 : 0); if (R() < safe) continue; this.kill(b, a); return; }
     }
     /* b is eaten by a */
     kill(b, a) { if (b.gone) return; const e = clamp(A.mass(b.sp, b.g) / (A.mass(a.sp, a.g) * .1 + .01), .12, 1); a.h = Math.max(0, a.h - e); a.kills = (a.kills || 0) + 1; if (a.sp.hunt === 'pack') for (const o of this.ag) if (o.s === a.s && o !== a && R() < .5) o.h = Math.max(0, o.h - e * .5); this.eco.stats.eaten++; this.remove(b); if (this.onKill) this.onKill(b, a); this.log('eat', `${a.sp.n}吃掉了${b.sp.n}`, { g: a.s + b.s, f: n => `${a.sp.n}吃掉了 ${n} 只${b.sp.n}` }); }
