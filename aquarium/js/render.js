@@ -8,8 +8,9 @@
     uTime: { value: 0 }, uCaus: { value: null }, uCauScale: { value: 9 }, uCauStr: { value: 1 }, uSun: { value: new THREE.Vector3(.18, 1, .22).normalize() },
     uBox: { value: new THREE.Vector3(13, 13, 5.5) }, uLevel: { value: 12 }, uTop: { value: C('#2aa7c4') }, uDeep: { value: C('#04283c') }, uFog: { value: .045 }, uAbs: { value: new THREE.Vector3(.05, .012, .008) },
     uAlgae: { value: 0 }, uGlow: { value: .3 }, uDay: { value: 1 }, uMurk: { value: 0 }, uFlow: { value: 1 },
+    uOcc: { value: null }, uOccS: { value: new THREE.Vector3(1, 1, 1) }, uOccO: { value: new THREE.Vector3() }, uOccOn: { value: 0 }, uPrev: { value: null }, uVP: { value: new THREE.Matrix4() },
   };
-  const WATER_FN = `
+  const WATER_FN = A.WATER_FN = `
 uniform vec3 uBox,uSun,uTop,uDeep,uAbs; uniform float uLevel,uFog,uTime,uCauStr,uCauScale,uDay,uMurk,uGlow; uniform sampler2D uCaus;
 vec3 waterCol(float y){ float h=clamp(y/uLevel,0.,1.); return mix(uDeep,uTop,h*h*.8+h*.2); }
 vec3 waterFog(vec3 col,vec3 wp){
@@ -21,6 +22,9 @@ vec3 waterFog(vec3 col,vec3 wp){
 }
 vec3 caustic(vec3 wp){ vec2 q=(wp.xz+uSun.xz/uSun.y*(uLevel-wp.y))/uCauScale; vec3 c=texture2D(uCaus,q).rgb; vec3 e=texture2D(uCaus,q*.61+.37).rgb; return min(c*1.25,e*2.2)+c*.35; }
 vec3 depthDim(float y){ return exp(-uAbs*max(0.,uLevel-y)*1.25); }
+precision highp sampler3D; uniform sampler3D uOcc; uniform vec3 uOccS,uOccO; uniform float uOccOn;
+float occ(vec3 p){ return texture(uOcc,(p-uOccO)*uOccS).r; }
+float volAO(vec3 p,vec3 n){ if(uOccOn<.5) return 1.; float a=max(0.,occ(p+n*.7)-.3)*1.+max(0.,occ(p+n*1.5)-.08)*.75+max(0.,occ(p+n*2.9)-.02)*.45; return clamp(1.-a*.72,.16,1.); }
 `;
   /* MeshStandard/Physical/Lambert → submerged. o.vert: extra vertex GLSL {pars, deform}; o.frag: {pars, color, emis} */
   const patch = A.patchWater = (mat, o = {}) => {
@@ -42,6 +46,7 @@ vec3 depthDim(float y){ return exp(-uAbs*max(0.,uLevel-y)*1.25); }
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 { vec3 nw=inverseTransformDirection(normal,viewMatrix); float uw=step(vWP.y,uLevel+.02);
   vec3 dd=mix(vec3(1.),depthDim(vWP.y),uw); float k=uCauStr*uw*smoothstep(-.25,.7,nw.y)*${(o.caus === undefined ? 1 : o.caus).toFixed(2)};
+  float vao=mix(1.,volAO(vWP,nw),uw); reflectedLight.indirectDiffuse*=vao; reflectedLight.indirectSpecular*=vao*vao; reflectedLight.directDiffuse*=mix(1.,vao,.35);
   reflectedLight.directDiffuse*=dd*(1.-.45*k+caustic(vWP)*2.3*k); reflectedLight.directSpecular*=dd; reflectedLight.indirectDiffuse*=dd; reflectedLight.indirectSpecular*=dd; }`)
         .replace('#include <opaque_fragment>', `${f.end || ''}\n#include <opaque_fragment>\ngl_FragColor.rgb=waterFog(gl_FragColor.rgb,vWP);`);
       mat.userData.shader = sh;
@@ -103,15 +108,16 @@ if(k==13.){ dP.z+=(u*u*.09*sin(ph*.45-u*3.)+bd*u*u*.12); dP.y+=sin(ph*.4-u*2.)*.
 else if(k==0.){ float a=am*mix(1.05,1.7,uX.x)*pow(u,mix(1.7,1.55,uX.x)),g=ph-(.5-dP.x)*mix(8.,2.2,uX.x); dP.y+=a*sin(g); dN.z-=w*a*2.6*sin(g); dN=normalize(dN); }`,
     TURTLE: `${SWAY('w')} if(k==4.){ vec3 q=dP-pv; float f=step(w,.25),a=mix(.28*sin(ph+.6),.82*sin(ph-u*.5)*am,f)*(.6+.5*u); q.yz=R2(q.yz,sd*a); q.xz=R2(q.xz,sd*mix(.1,.22,f)*cos(ph)*am); dP=pv+q; dN.yz=R2(dN.yz,sd*a); }`,
   };
+  const NOISE = A.GLSL_NOISE = `float h31(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float n3(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float fb(vec3 p){ return n3(p)*.5+n3(p*2.1+3.)*.27+n3(p*4.3+7.)*.15+n3(p*8.7+1.)*.08; }
+vec2 cel(vec3 p){ vec3 i=floor(p),f=fract(p); float a=9.,b=9.; for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){ vec3 g=vec3(x,y,z),q=g+vec3(h31(i+g),h31(i+g+31.),h31(i+g+57.))-f; float d=dot(q,q); if(d<a){ b=a; a=d; } else if(d<b) b=d; } return sqrt(vec2(a,b)); }
+`, BUMP = A.GLSL_BUMP = `vec3 bump(vec3 n,float h,float k){ vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,n),r2=cross(n,px); float det=dot(px,r1); vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(abs(det)*n-k*g); }`;
   const FRAG = {
     pars: `varying vec4 vK; varying vec3 vTint,vOb; varying float vGlow,vExt; uniform vec3 uSSS; uniform vec4 uSh,uRay,uDet; uniform float uFlash,uHasEm,uMode,uFinA; uniform sampler2D uEm,uTA,uTN;
 float fRay=0.,fH=0.,dBump=0.,dRough=0.,dAO=1.;
 vec3 hue(float h){ return .5+.5*cos(6.2831*(h+vec3(0.,.33,.67))); }
-float h31(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-float n3(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
-float fb(vec3 p){ return n3(p)*.5+n3(p*2.1+3.)*.27+n3(p*4.3+7.)*.15+n3(p*8.7+1.)*.08; }
-vec2 cel(vec3 p){ vec3 i=floor(p),f=fract(p); float a=9.,b=9.; for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){ vec3 g=vec3(x,y,z),q=g+vec3(h31(i+g),h31(i+g+31.),h31(i+g+57.))-f; float d=dot(q,q); if(d<a){ b=a; a=d; } else if(d<b) b=d; } return sqrt(vec2(a,b)); }
-vec3 bump(vec3 n,float h,float k){ vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,n),r2=cross(n,px); float det=dot(px,r1); vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(abs(det)*n-k*g*faceDirection2); }`.replace('faceDirection2', '(gl_FrontFacing?1.:-1.)*(gl_FrontFacing?1.:-1.)'),
+${NOISE}${BUMP}`,
     /* uMode: 1 baked fish skin · 2 fish fins (procedural rays) · 0 vertex colour + procedural tissue · 3 plain texture */
     map: `float isEye=step(8.5,vK.x)*step(vK.x,9.5); float isT=step(-.5,vK.z)*(1.-isEye); vec4 tn=vec4(.5,.5,.4,1.);
 if(isT>.5&&uMode>.5){
@@ -245,7 +251,7 @@ void main(){ vec2 p=vec2(vUv.x,1.-vUv.y); float h=H(p); float E=edge,A=ao,Rr=ro,
   /* ───────── renderer & passes ───────── */
   A.Engine = class {
     constructor(canvas) {
-      A.engine = this; const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false, alpha: false });
+      A.engine = this; { const t = new THREE.Data3DTexture(new Uint8Array(1), 1, 1, 1); t.format = THREE.RedFormat; t.needsUpdate = true; U.uOcc.value = t; } const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false, alpha: false });
       r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.NoToneMapping; r.setClearColor('#05070a', 1); r.info.autoReset = false;
       this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(36, 1, .3, 220); this.quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
       this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad);
@@ -312,7 +318,7 @@ void main(){ vec2 q=vUv-.5; float r2=dot(q,q); vec2 ca=q*r2*.006; vec3 c=vec3(te
         this.mTone = fsq(`varying vec2 vUv; uniform sampler2D t; void main(){ vec4 s=texture2D(t,vUv); vec3 c=s.rgb/max(s.a,.004)*.62; c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14); float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,1.12); gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),s.a); }`, { t: T0() }); }
       this.pc.aspect = w / h; this.pc.updateProjectionMatrix(); if (this.pt.width !== w * 2 || this.pt.height !== h * 2) { this.pt.setSize(w * 2, h * 2); this.pt2.setSize(w * 2, h * 2); }
       this.ps.environment = this.scene.environment; const keep = {}, set = (k, v) => { keep[k] = U[k].value; U[k].value = v; };
-      set('uFog', 0); set('uMurk', 0); set('uAbs', new THREE.Vector3()); set('uCauStr', 0); set('uGlow', .9); set('uDay', 1); set('uLevel', 99);
+      set('uFog', 0); set('uMurk', 0); set('uAbs', new THREE.Vector3()); set('uCauStr', 0); set('uGlow', .9); set('uDay', 1); set('uLevel', 99); set('uOccOn', 0);
       A.paintLo = !A.portraitHi; const pool = new Pool(sp, 1, this.ps); A.paintLo = false; const mt = new THREE.Matrix4(), md = pool.model, up = ['CRUST', 'OCTO', 'SNAIL', 'CLAM', 'ANEM', 'STAR', 'STALK'].includes(md) || sp.id === 'urchin';
       const box = new THREE.Box3(); pool.meshes.forEach(q => { q.geometry.computeBoundingBox(); box.union(q.geometry.boundingBox); }); if (md === 'JELLY') box.min.y = Math.max(box.min.y, -.95);
       const yaw = md === 'STAR' ? .3 : md === 'RAY' ? .9 : md === 'TURTLE' ? .55 : up ? .5 : md === 'FISH' ? .28 : .5, el = md === 'STAR' ? 1.05 : md === 'RAY' ? .75 : up ? .38 : md === 'TURTLE' || md === 'DUMBO' ? .45 : .08;
