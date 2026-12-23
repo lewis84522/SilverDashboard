@@ -64,7 +64,7 @@
   const P = new Map(); let panKey = false, mode = null, moved = 0, t0 = 0, pinch = 0, grabP = null, sprinkle = 0;
   const surfaceHit = r => { const t = (G.world.ter.level - r.o.y) / r.d.y, w = G.world.ter; let p = t > 0 ? { x: r.o.x + r.d.x * t, z: r.o.z + r.d.z * t } : null; if (!p || Math.abs(p.z) > w.hz) { const m = G.world.pickMid(r, .5); p = m ? { x: m.x, z: m.z } : null; } return p && { x: clamp(p.x, -w.hx + .5, w.hx - .5), z: clamp(p.z, -w.hz + .5, w.hz - .5) }; };
   canvas.addEventListener('pointerdown', e => {
-    canvas.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; t0 = performance.now(); panKey = e.button === 1 || e.button === 2; if (!G.sim) return; if (G.stage.on) { if (P.size === 2) { const [a, b] = [...P.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } mode = 'stage'; return; } A.ui.hideHint(); const [nx, ny] = nd(e.clientX, e.clientY), r = G.world.ray(nx, ny); pq.on = true; pq.nx = nx; pq.ny = ny;
+    canvas.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; t0 = e.timeStamp; panKey = e.button === 1 || e.button === 2; if (!G.sim) return; if (G.stage.on) { if (P.size === 2) { const [a, b] = [...P.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } mode = 'stage'; return; } A.ui.hideHint(); const [nx, ny] = nd(e.clientX, e.clientY), r = G.world.ray(nx, ny); pq.on = true; pq.nx = nx; pq.ny = ny;
     if (P.size === 2) { const [a, b] = [...P.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); mode = 'pinch'; return; }
     mode = 'drag'; if (G.tool === 'scrape') { mode = 'scrape'; scrape(r); } else if (G.tool === 'feed') { mode = 'feed'; } else if (G.tool === 'prop' && !G.prop && G.selProp) { const h = G.world.pickProp(r); if (h && h.id === G.selProp.id) { mode = 'move'; const g = G.world.pickGround(r); grabP = { p: G.selProp, L: attached(G.selProp).map(f => [f, f.x - G.selProp.x, f.z - G.selProp.z, f.y - G.world.ter.ground(G.selProp.x, G.selProp.z)]), dx: g ? G.selProp.x - g.x : 0, dz: g ? G.selProp.z - g.z : 0 }; } }
   });
@@ -77,7 +77,7 @@
   });
   const up = e => {
     const q = P.get(e.pointerId); P.delete(e.pointerId); if (!q || !G.sim) return; if (e.pointerType !== 'mouse') pq.on = false; if (G.stage.on || mode === 'stage') { mode = null; return; } if (mode === 'pinch') { mode = P.size ? 'drag' : null; moved = 99; return; } if (mode === 'move' && grabP) { const p = grabP.p; p.x = +p.x.toFixed(2); p.z = +p.z.toFixed(2); grabP = null; mode = null; if (moved > 4) { G.sim.startle(p.x, 2, p.z, 5, .7); settle(); } return; }
-    const tap = moved < 9 && performance.now() - t0 < 600; const m = mode; mode = null; if (m === 'feed' && moved < 9) { return feedAt(1); } if (!tap || m === 'scrape') return; click(...nd(q[0], q[1]));
+    const tap = moved < 9 && e.timeStamp - t0 < 700; const m = mode; mode = null; if (m === 'feed' && moved < 9) { return feedAt(1); } if (!tap || m === 'scrape') return; click(...nd(q[0], q[1]));
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', e => { P.delete(e.pointerId); mode = null; if (grabP) { grabP = null; settle(); } }); canvas.addEventListener('pointerleave', () => { if (!P.size) pq.on = false; });
   const feedAt = () => { const p = surfaceHit(G.world.ray(pq.nx, pq.ny)); if (!p) return; G.sim.feed(G.food, p.x, p.z, G.amount); G.touch(); };
