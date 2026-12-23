@@ -118,5 +118,5 @@
     },
   });
   /* lo: reduced density for large schools and phones */
-  A.buildModel = (sp, lo) => { if (sp.m.k === 'fish') return A.fishModel(sp, lo); const o = A.lod; A.lod = lo ? .5 : 1; try { return M[sp.m.k](sp.m); } finally { A.lod = o; } };
+  A.buildModel = (sp, lo) => { if (sp.m.k === 'fish') return A.fishModel(sp, lo); const o = A.lod; A.lod = lo ? .5 : A.paintUltra ? 1.7 : 1.15; try { return M[sp.m.k](sp.m); } finally { A.lod = o; } };
 })(window.AQ);

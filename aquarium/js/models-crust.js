@@ -20,9 +20,9 @@
   /* seven-part walking leg */
   const leg = (g, hip, sd, out, fwd, up, r, c, w, o = {}) => {
     const h = V(hip[0], hip[1], sd * Math.abs(hip[2])), f = V(hip[0] + fwd, 0, sd * (Math.abs(hip[2]) + out)), k = V(hip[0] + fwd * .42, hip[1] + up, sd * (Math.abs(hip[2]) + out * .52)), at = { k: 4, s: sd, w, pv: [h.x, h.y, h.z] };
-    const cx = h.clone().lerp(k, .16), cp = k.clone().lerp(f, .2).add(V(0, up * .1, 0)), pr = k.clone().lerp(f, .68).add(V(0, up * .16, sd * out * .03)), dk = o.joint || mixc(c, '#fff', .35), band = o.band, cc = (t) => band ? (Math.sin(t * 15 + .6) > .1 ? band : c) : mixc(mixc(c, dk, smooth(.82, 1, t)), '#000', .12 * (1 - t));
+    const cx = h.clone().lerp(k, .16), cp = k.clone().lerp(f, .2).add(V(0, up * .1, 0)), pr = k.clone().lerp(f, .68).add(V(0, up * .16, sd * out * .03)), dk = o.joint || mixc(c, '#fff', .16), band = o.band, cc = (t) => band ? (Math.sin(t * 15 + .6) > .1 ? band : c) : mixc(mixc(c, dk, smooth(.82, 1, t)), '#000', .12 * (1 - t));
     podo(g, h, cx, r * 1.12, r, cc, at, { n: 4, u1: .14, seg: o.seg }); podo(g, cx, k, r * .98, r * .86, cc, at, { n: 10, u0: .14, u1: .45, flat: o.flat || 1.25, seg: o.seg }); podo(g, k, cp, r * .84, r * .8, cc, at, { n: 5, u0: .45, u1: .56, bulge: .22, seg: o.seg }); podo(g, cp, pr, r * .76, r * .56, cc, at, { n: 9, u0: .56, u1: .82, seg: o.seg });
-    dactyl(g, pr, f, r * .52, c, o.tip || '#2a1a10', at, { u0: .82, u1: 1, curve: [fwd * .04, up * .1 + .006, sd * out * .04] });
+    g.ball([k.x, k.y, k.z], r * .84, N(Object.assign({ su: Q(8), sv: Q(10), col: cc(.9) }, at, { u: .45 }))); dactyl(g, pr, f, r * .52, c, o.tip || '#2a1a10', at, { u0: .82, u1: 1, curve: [fwd * .04, up * .1 + .006, sd * out * .04] });
     if (o.hair) { hairs(g, cp, pr, o.hair, r * 1.4, o.hairC || '#c8a878', at, { r: r * .55, u: .7 }); hairs(g, cx, k, o.hair * .6 | 0, r * 1.2, o.hairC || '#c8a878', at, { r: r * .8, u: .3 }); }
     if (o.spur) for (let i = 0; i < o.spur; i++) { const p = cx.clone().lerp(k, .2 + .7 * i / o.spur); g.cone([p.x, p.y + r * .6, p.z], [p.x + r * .9, p.y + r * 2, p.z], r * .32, N(Object.assign({ seg: 6, col: '#f0d8b0' }, at, { u: () => .3 }))); }
   };
@@ -77,7 +77,7 @@
       if (m.long) { const R = rng(3); for (let i = 0; i < 90; i++) { const a = R() * TAU, u = Math.sqrt(R()) * .93, x = Math.cos(a) * u, z = Math.sin(a) * u, y = h + H * Math.pow(1 - Math.pow(u, 2.7), .62) * .98; g.cone([x * Lx, y, z * W], [x * Lx * 1.08, y + .012 + R() * .008, z * W * 1.08], .005, N({ seg: 7, col: t => mixc(m.body[0], '#ffe8d0', t) })); } for (const sd of [-1, 1]) g.cone([Lx * .9, h + .01, sd * .018], [Lx * 1.42, h + .035, sd * .045], .011, N({ seg: 9, col: m.body[1] })); }
       const hair = m.maze ? 26 : m.long ? 0 : 16;
       for (const sd of [-1, 1]) {
-        for (let i = 0; i < 4; i++) leg(g, [Lx * (.46 - i * .32), h - .02, W * .8], sd, (.27 - Math.abs(i - 1.3) * .02) * L, (.13 - i * .1) * L, (m.long ? .16 : .1) * Math.sqrt(L), .0205 * (m.long ? .72 : 1), m.leg, (i * .25 + (sd > 0 ? .5 : 0)) % 1, { band: m.band && null, joint: m.band || mixc(m.leg, '#ffe8d0', .5), hair, spur: m.long ? 6 : 0, flat: 1.45, seg: 12 });
+        for (let i = 0; i < 4; i++) leg(g, [Lx * (.46 - i * .32), h - .02, W * .8], sd, ((m.long ? .27 : .32) - Math.abs(i - 1.3) * .02) * L, (.13 - i * .1) * L, (m.long ? .16 : .062) * Math.sqrt(L), .0205 * (m.long ? .72 : 1), m.leg, (i * .25 + (sd > 0 ? .5 : 0)) % 1, { band: m.band && null, joint: m.band || mixc(m.leg, '#ffe8d0', .2), hair, spur: m.long ? 6 : 0, flat: 1.45, seg: 12 });
         compoundEye(g, [Lx * .97, h + (m.eyeS || .06) + .022, sd * W * .28], .0165, [.35, .9, sd * .15], '#2a1c18', { stalk: (m.eyeS || .06) + .01, sc: m.leg, shape: [1, 1.35, 1] });
         antenna(g, [Lx * .98, h + .012, W * .13], sd, .13, .003, m.leg, .6, .3); for (const f of [0, 1]) blade(g, [Lx * .86, h - .035, sd * (.018 + f * .026)], [.45, -1, sd * .1], [0, 0, 1], .06, .036, { th: .009, col: r => mixc(m.leg, m.body[1], r), at: { k: 7, s: sd, w: .4, pv: [Lx * .86, h - .035, sd * .02] } });
       }

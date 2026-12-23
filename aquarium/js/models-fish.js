@@ -59,7 +59,7 @@
   A.fishModel = function (sp, lo) {
     const m = sp.m, B = new Geo(), F = new Geo(), tail = m.tail, H = m.h * .5, W = m.w * .5, prof0 = curve(BODY[m.b]), eelish = m.b === 'eel' || m.b === 'gulper' || m.b === 'viper';
     const P = new Paint(lo ? 512 : 1024, lo ? 256 : 512); m.paint(P); // first: skin metadata (scale rows, gill position) also drives the sculpt
-    const big = (sp.len || 1) > 1.15, nr = m.nr || Math.round((eelish ? 84 : 60) * (lo ? .6 : big ? 1.2 : .8)), half = lo ? 10 : big ? 18 : 12, pw = eelish ? 1.15 : 1.5;
+    const big = (sp.len || 1) > 1.15, ul = !lo && A.paintUltra ? 1.6 : 1, nr = Math.round((m.nr || (eelish ? 84 : 60) * (lo ? .6 : big ? 1.35 : 1.1)) * ul), half = lo ? 10 : Math.round((big ? 20 : 16) * ul), pw = eelish ? 1.15 : 1.5;
     const X = t => .5 - t * (1 - tail), jt = m.jaw ? m.jaw[0] : .08, gap = m.jaw ? m.jaw[1] : .02, up = m.jawUp || 0, under = m.under || 0, gt = P.gl || (eelish ? .12 : .23);
     const ex = m.b === 'box' ? .5 : m.b === 'bat' ? .8 : 1, yc = t => up * H * .5 * Math.pow(clamp(1 - t / (jt * 2.4)), 1.5);
     /* blunt template noses are closed into a rounded snout */
@@ -71,7 +71,7 @@
       const p = prof(t, tr), c = Math.cos(th), s = Math.sin(th), v = Math.abs(Math.atan2(s, c)) / Math.PI; let y = (c >= 0 ? p[0] : p[1]) * H * sgnp(c, ex), z = p[2] * W * sgnp(s, ex);
       if (ex === 1) { // keeled back and belly, muscle groove, gill plate, cheek
         z *= 1 - (.1 + .24 * deepB) * Math.max(0, c) ** 2 - (.04 + .16 * deepB) * Math.max(0, -c) ** 2;
-        if (!wart) { const xg = gt - .3 * (v - .52) ** 2; if (t > .9 && !eelish) z *= 1 - .5 * smooth(.9, 1, t); z *= 1 + .085 * smooth(xg - .13, xg - .02, t) * (1 - smooth(xg - .012, xg + .012, t)) * gs(v - .52, .3) - .03 * gs(v - .47, .06) * smooth(gt, gt + .1, t) - .05 * gs(t - gt * .62, .035) * gs(v - .6, .12); if (ey && ey[1] < .8 && ey[1] > -.5) { const de = Math.hypot((t - ey[0]) * (1 - tail), (v - eyV) * (H + W) * 1.45) / ey[2]; z += ey[2] * .16 * gs(de - 1.15, .42) * Math.sign(z || 1) * Math.min(1, Math.abs(s) * 1.6); } }
+        if (!wart) { const xg = gt - (v > .56 ? .95 : .6) * (v - .56) ** 2; if (t > .9 && !eelish) z *= 1 - .8 * smooth(.86, 1, t); z *= 1 + .06 * smooth(xg - .13, xg - .02, t) * (1 - smooth(xg - .012, xg + .016, t)) * gs(v - .62, .2) - .03 * gs(v - .47, .06) * smooth(gt, gt + .1, t) - .05 * gs(t - gt * .62, .035) * gs(v - .6, .12); if (ey && ey[1] < .8 && ey[1] > -.5) { const de = Math.hypot((t - ey[0]) * (1 - tail), (v - eyV) * (H + W) * 1.45) / ey[2]; z += ey[2] * .16 * gs(de - 1.15, .42) * Math.sign(z || 1) * Math.min(1, Math.abs(s) * 1.6); } }
       }
       if (wart && t > .02) { const k = wart(X(t), y, z); y *= k; z *= k; }
       let x = X(t); if (t > .985 && !eelish) x -= .012 * (1 - c * c) * (t - .985) / .015; return [x, yc(t) + y, z];
@@ -187,7 +187,7 @@
           const a = s * 2 - 1;
           if (lion) { const tr = Math.abs((s * NR % 1) * 2 - 1), ang = a * 1.05, L = l * (.72 + .28 * Math.cos(a * 1.4)) * lerp(.42, 1, Math.pow(tr, 5)); return [Math.cos(ang) * L * r, Math.sin(ang) * L * r]; }
           if (shark) { const wdt = wd * (1 - r * .82) * (1 - .3 * smooth(.85, 1, r)); return [l * r * (1 - .1 * (1 - s) * r), (s - .18) * wdt + r * r * l * .16]; }
-          const ang = a * half2 * (.7 + .3 * r) * 1.1 + .06, L = l * (.84 + .16 * Math.cos(a * 1.9 - .5)) * (1 - .3 * clamp((Math.abs(a) - .72) / .28) ** 2) * 1.04; return [Math.cos(ang) * L * r, Math.sin(ang) * L * r + a * wd * .16 * (1 - r)];
+          const ang = a * half2 * (.7 + .3 * r) * 1.1 + .06, L = l * (.84 + .16 * Math.cos(a * 1.9 - .5)) * (1 - .3 * clamp((Math.abs(a) - .72) / .28) ** 2) * 1.04; return [Math.cos(ang) * L * r, Math.sin(ang) * L * r + a * wd * .3 * Math.sqrt(1 - r)];
         };
         const pos = (s, r) => { const q = at(s, r); return [X(t) + D.x * q[0] + Wx.x * q[1], y0 + D.y * q[0] + Wx.y * q[1], sd * z0 + D.z * q[0] + Wx.z * q[1]]; };
         F.grid(nu, lion ? 14 : Math.round(12 * q1), (s, r) => Object.assign({ p: pos(s, r), uv: cell(3, s, r), col: '#fff', u: r, w: lion ? .6 : shark ? .15 : .8 }, o), { flip: sd > 0 });
@@ -201,15 +201,15 @@
     if (!P.sc && !shk && !wart && !NOSCALE.has(m.b) && !m.spines && !m.sucker && !m.nude) { const nx = Math.round(46 + 14 * Math.min(2.4, sp.len || 1)); P.sc = { nx, ny: Math.max(8, Math.round(nx * G / (1 - tail) * 1.05)), x0: .22, a: -.05, col: '#4a4a44' }; }
     const bake = {
       sc: P.sc && m.b !== 'box' ? [P.sc.nx, P.sc.ny, P.sc.x0, Math.min(1, .35 + P.sc.a)] : [0, 0, 1, 0], scol: P.sc ? P.sc.col : '#000', shine: P.sc && P.sc.shine ? P.sc.shine : null, gill: shk || m.sucker || m.b === 'axo' || (m.b === 'eel' && m.p === null) || m.gills ? 0 : gt, slits: m.gillN || (m.sucker ? 7 : 0),
-      eye: ey && ey[1] < .8 ? [ey[0], ey[1] >= 0 || true ? Math.acos(clamp(ey[1], -1, 1)) / Math.PI : .5, ey[2] / (1 - tail), ey[2] / G] : [9, 9, .01, .01], jaw: jt, L: 1 - tail, G, skin: shk ? 2 : wart ? 3 : m.b === 'box' ? 4 : P.sc ? 1 : 0, big,
+      eye: ey && ey[1] < .8 ? [ey[0], ey[1] >= 0 || true ? Math.acos(clamp(ey[1], -1, 1)) / Math.PI : .5, ey[2] / (1 - tail), ey[2] / G] : [9, 9, .01, .01], jaw: jt, L: 1 - tail, G, skin: shk ? 2 : wart ? 3 : m.b === 'box' ? 4 : P.sc ? 1 : 0, big, grain: P.grain || (m.b === 'angler' ? 2.4 : 0), sil: shk || wart ? 0 : clamp(((m.sheen || [])[1] || 0) * 1.05 + (P.sc && P.sc.shine ? .18 : .05)),
     };
     const rn = c => c === 2 ? 17 : 14, cnt = f => f ? SPINY[f[4]] ? SPINY[f[4]][0] * 2 : f[4] === 'shark' ? 0 : Math.round(clamp((f[1] - f[0]) * 46, 7, 60)) : 12;
-    return { body: B.build(), fins: F.n ? F.build(false) : null, map: P.c, bake, emis: P._e ? P._e.c : null, finMap: finAtlas(m, lo), finSolid: (m.fin.a || .8) >= .9, rays: [cnt(m.d), cnt(m.a), m.c && (m.c[2] === 'shark' || m.c[2] === 'mola') ? 0 : rn(2), m.p && m.p[5] === 'shark' ? 0 : m.p && m.p[5] === 'lion' ? 13 : 14], model: 'FISH' };
+    return { body: B.build(), fins: F.n ? F.build(false) : null, map: P.c, bake, emis: P._e ? P._e.c : null, finMap: finAtlas(m, lo, P), finSolid: (m.fin.a || .8) >= .9, rays: [cnt(m.d), cnt(m.a), m.c && (m.c[2] === 'shark' || m.c[2] === 'mola') ? 0 : rn(2), m.p && m.p[5] === 'shark' ? 0 : m.p && m.p[5] === 'lion' ? 13 : 14], model: 'FISH' };
   };
 
   /* fin colour atlas: dorsal | anal | caudal | paired */
-  function finAtlas(m, lo) {
-    const f = m.fin, S = lo ? 96 : 256, P = new Paint(S * 4, S), g = P.g, a = f.a === undefined ? .8 : f.a, pat = f.pat || [];
+  function finAtlas(m, lo, skin) {
+    const f = m.fin, S = lo ? 96 : 256, sd = skin.g.getImageData(0, 0, skin.W, skin.H).data, body = (x, y) => { let r = 0, g = 0, b = 0, n = 0; for (let q = -2; q <= 2; q++) { const i = ((clamp(y + q * .012, .01, .99) * skin.H | 0) * skin.W + (clamp(x + q * .006, .01, .985) * skin.W | 0)) * 4; r += sd[i]; g += sd[i + 1]; b += sd[i + 2]; n++; } return [r / n | 0, g / n | 0, b / n | 0]; }, P = new Paint(S * 4, S), g = P.g, a = f.a === undefined ? .8 : f.a, pat = f.pat || [];
     ['d', 'a', 'c', 'p'].forEach((id, i) => {
       const cc = id === 'c' && m.finC ? m.finC : f.c, x0 = i * S, gr = g.createLinearGradient(0, S, 0, 0), c0 = Paint.rgb(cc[0]), c1 = Paint.rgb(cc[1]);
       g.save(); g.beginPath(); g.rect(x0, 0, S, S); g.clip();
@@ -220,6 +220,8 @@
       if (mine && pat[0] === 'ocelli') { g.fillStyle = '#ffd84a'; g.beginPath(); g.arc(x0 + S * .72, S * .72, S * .15, 0, TAU); g.fill(); g.fillStyle = pat[1]; g.beginPath(); g.arc(x0 + S * .72, S * .72, S * .1, 0, TAU); g.fill(); }
       if (mine && pat[0] === 'edge') { g.fillStyle = pat[1]; g.fillRect(x0, S * .06, S, S * .2); }
       if (f.edge) { const e = g.createLinearGradient(0, S * .13, 0, S * .05); e.addColorStop(0, Paint.clear(f.edge)); e.addColorStop(1, f.edge); g.fillStyle = e; g.fillRect(x0, 0, S, S * .13); }
+      /* skin and small scales creep up the fin base, so no fin looks stuck on */
+      const rg = id === 'd' ? m.d : id === 'a' ? m.a : null, st = 3; if (id !== 'p' || m.p) for (let x = 0; x < S; x += st) { const s = clamp((x / S - .04) / .92), cl = id === 'c' ? body(.965, 1 - s * .9 - .05) : rg ? body(lerp(rg[0], rg[1], s), id === 'd' ? .05 : .95) : id === 'p' && m.p ? body(m.p[0] + .02, .5 - m.p[1] * .5) : null; if (!cl) continue; const hh = S * (id === 'c' ? .3 : .17) * (.55 + .9 * noise2(x / S * 26, i * 7)), e = g.createLinearGradient(0, S, 0, S - hh); e.addColorStop(0, `rgba(${cl},1)`); e.addColorStop(.35, `rgba(${cl},.8)`); e.addColorStop(1, `rgba(${cl},0)`); g.fillStyle = e; g.fillRect(x0 + x, S - hh, st + .5, hh); }
       g.restore();
     });
     return P.c;
