@@ -146,7 +146,7 @@ if(isT>.5&&uMode>.5){
 }
 if(isT<.5&&isEye<.5) diffuseColor.a*=clamp(vK.w,0.,1.);
 if(uDet.x>.5&&isEye<.5){ vec3 p=vOb*uDet.y; float fwp=length(fwidth(p)),dT=vK.z<-2.5?2.:uDet.x;
- if(dT<1.5){ vec2 c=cel(p*2.7); float vp=1.-smoothstep(.35,1.1,fwp*2.7),pit=smoothstep(.24,.06,c.x)*vp,bl=smoothstep(.55,.72,fb(p*1.6+9.)); vec4 nd=fbd(p*.5),md=n3d(p*7.5),xd=n3d(p*19.); float n=nd.x,mi=md.x*.7+xd.x*.3; dG=(nd.yzw*.3+md.yzw*.9*(1.-smoothstep(.1,.4,fwp))+xd.yzw*1.3*(1.-smoothstep(.04,.16,fwp))+cG*step(.06,c.x)*step(c.x,.24)*2.4*vp)*uDet.z; diffuseColor.rgb*=1.+uDet.w*((n-.5)*1.1+(mi-.5)*.26-pit*.12); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.66,.6,.58),bl*.45*uDet.w); dRough=(n-.5)*.35+pit*.12+(mi-.5)*.1; }
+ if(dT<1.5){ vec2 c=cel(p*2.7); float vp=1.-smoothstep(.35,1.1,fwp*2.7),pit=smoothstep(.24,.06,c.x)*vp,bl=smoothstep(.55,.72,fb(p*1.6+9.)); vec4 nd=fbd(p*.5),md=n3d(p*7.5),xd=n3d(p*19.); float n=nd.x,mi=md.x*.7+xd.x*.3; dG=(nd.yzw*.3+md.yzw*.9*(1.-smoothstep(.1,.4,fwp))+xd.yzw*1.3*(1.-smoothstep(.04,.16,fwp))+cG*step(.06,c.x)*step(c.x,.24)*2.4*vp)*uDet.z; diffuseColor.rgb*=1.+uDet.w*((n-.5)*1.1+(mi-.5)*.26-pit*.12); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.66,.6,.58),bl*.45*uDet.w); dRough=(n-.5)*.35+pit*.12+(mi-.5)*.1; vec2 cp=cel(p*5.3+7.); float cv=1.-smoothstep(.35,1.1,fwp*5.3),cw=smoothstep(.34,.6,fb(p*.55+3.)); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.36,.34),smoothstep(.3,.1,cp.x)*cv*cw*.75*uDet.w); diffuseColor.rgb=mix(diffuseColor.rgb,min(diffuseColor.rgb*1.7+.05,1.),smoothstep(.2,.08,cel(p*7.1+31.).x)*cv*(1.-cw)*.5*uDet.w); }
  else if(dT<2.5){ vec2 c=cel(p*3.6); float vp=1.-smoothstep(.4,1.2,fwp*3.6); vec4 nd=fbd(p*.8),md=n3d(p*8.); float n=nd.x; dG=(nd.yzw*.88+md.yzw*.8*(1.-smoothstep(.1,.4,fwp))-cG*smoothstep(.55,.3,c.x)*smoothstep(.0,.2,c.x)*1.25*vp)*uDet.z; float ch=smoothstep(.36,.14,c.x)*vp; vec2 c2=cel(p*8.7+4.); float v2=1.-smoothstep(.3,1.,fwp*8.7),c3=smoothstep(.3,.16,c2.x)*v2; diffuseColor.rgb*=1.+uDet.w*((n-.5)*1.3+(md.x-.5)*.3); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.42,.36),clamp(ch*.5+c3*.42,0.,.8)*uDet.w); diffuseColor.rgb*=1.+.14*uDet.w*smoothstep(.62,.8,md.x)*(1.-c3); dRough=(n-.5)*.25+(md.x-.5)*.12; }
  else if(dT<3.5){ float n=fb(p*.5),q=vK.y*230.+n*3.,l=(sin(q)*.6+sin(q*.37+1.)*.4)*(1.-smoothstep(1.,3.,fwidth(q))); vec4 md=n3d(p*9.); dG=(fbd(p*.5).yzw*.45+md.yzw*.35*(1.-smoothstep(.1,.35,fwp)))*uDet.z; float qf=1.-smoothstep(1.2,3.2,fwidth(q)); dSl=q; dSk=.00055*qf; diffuseColor.rgb*=1.+uDet.w*(l*.09+(n-.5)*1.+(md.x-.5)*.18); dRough=(n-.5)*.35; }
  else if(dT<4.5){ vec2 c=cel(p*1.3); float e=smoothstep(.02,.16,c.y-c.x); vec4 nd=fbd(p),md=n3d(p*9.); float n=nd.x; dG=(nd.yzw*.5+md.yzw*.5*(1.-smoothstep(.1,.4,fwp))-cG*smoothstep(.25,.6,c.x)*1.1)*uDet.z; diffuseColor.rgb*=mix(1.-.45*uDet.w,1.+.2*(n-.5),e); dRough=(1.-e)*.25+(n-.5)*.2; }
@@ -182,7 +182,7 @@ vec2 wv(vec2 p){ vec2 i=floor(p),f=fract(p); float a=9.,b=9.; for(int x=-1;x<=1;
 float edge,lat,sid,ao,ro,cen,plate,gillE; vec2 ctr; uniform float uTx,uSil;
 /* imbricate scales: the forward scale lies on top; returns relief, sets edge/id */
 float scale(vec2 p){ vec2 q=vec2(p.x*uS.x,p.y*uS.y); float bx=1e9,h=0.; edge=0.; sid=.5; cen=0.; ctr=p; float row=floor(q.y*2.);
- for(int j=-1;j<=2;j++){ float r=row+float(j),of=mod(r,2.)*.5; float cx0=floor(q.x-of); for(int i=-1;i<=1;i++){ vec2 c=vec2(cx0+float(i)+of,r*.5); vec2 d=q-c; float R=.66+.05*(h2(c)-.5),e=length(vec2(d.x*(d.x>0.?.94:1.1),d.y*1.12)); if(e<R&&c.x<bx){ bx=c.x; float u=(d.x+R)/(2.*R); h=u*.75+.25*sqrt(max(0.,1.-e*e/(R*R))); h+=.02*sin(atan(d.y,d.x+.75)*60.)*smoothstep(.3,.6,u)+.01*sin(e*95.)*(1.-smoothstep(.5,.9,u))+(h2(c+9.)-.5)*(d.x*.5+d.y*.4)*.5; ctr=c/uS.xy; edge=smoothstep(R*.8,R*.99,e)*smoothstep(-.1,.25,d.x); cen=1.-smoothstep(.1,.62,length(d-vec2(.1,0.))); sid=h2(c+3.); } } } return h; }
+ for(int j=-1;j<=2;j++){ float r=row+float(j),of=mod(r,2.)*.5; float cx0=floor(q.x-of); for(int i=-1;i<=1;i++){ vec2 c=vec2(cx0+float(i)+of,r*.5); vec2 d=q-c; float R=.66+.05*(h2(c)-.5),e=length(vec2(d.x*(d.x>0.?.94:1.1),d.y*1.12)); if(e<R&&c.x<bx){ bx=c.x; float u=(d.x+R)/(2.*R); h=u*.75+.25*sqrt(max(0.,1.-e*e/(R*R))); h+=.007*sin(atan(d.y,d.x+.75)*60.+h2(c)*5.)*smoothstep(.35,.7,u)*(.4+.6*h2(c+5.))+.004*sin(e*95.)*(1.-smoothstep(.5,.9,u))+(h2(c+9.)-.5)*(d.x*.5+d.y*.4)*.5; ctr=c/uS.xy; edge=smoothstep(R*.8,R*.99,e)*smoothstep(-.1,.25,d.x); cen=1.-smoothstep(.1,.62,length(d-vec2(.1,0.))); sid=h2(c+3.); } } } return h; }
 float H(vec2 p){ float x=p.x,y=p.y,h=0.; ao=1.; ro=.5; lat=0.; plate=0.; float n=fb(p*vec2(90.*uP.z,60.*uP.w*2.));
  float dy=y-.56,gx=uP.x-(dy>0.?.95:.6)*dy*dy,gm=step(.001,uP.x); float gu=uP.x-.024,nb=y<.36?mix(uE.x+uE.z*1.9+.012,gu,smoothstep(.0,.36,y)):gx,jg=(vn(p*vec2(70.,34.))-.5)*.02*smoothstep(.4,.2,y); float beh=gm>.5?smoothstep(nb-.004+jg,nb+mix(.05,.014,smoothstep(.2,.4,y))+jg,x):smoothstep(uS.z-.05,uS.z+.03,x);
  float sm=uS.w*beh*(1.-smoothstep(.955,1.,x));
@@ -206,7 +206,7 @@ float x_(vec2 p){ return p.x; }
 void main(){ vec2 p=vec2(vUv.x,1.-vUv.y); gillE=0.; ctr=p; float h=H(p); vec2 cc=ctr; float gE=gillE; float E=edge,A=ao,Rr=ro,C2=cen,S=sid,LT=lat,PL=plate;
  if(uOut<.5){ float er=length((p-uE.xy)/uE.zw),head=1.-smoothstep(uP.x-.05,uP.x+.03,x_(p)),body=1.-head; float sm=uS.x>0.?uS.w*smoothstep(uP.x-.02,uP.x+.03,p.x):0.;
   /* pigment follows the scales: every scale takes most of its colour from its own centre, so stripes get the ragged edge of real skin */
-  vec2 q=mix(p,ctr,min(.82,sm*1.1)*step(.001,uS.x)); q+=(vec2(fb(p*vec2(34.*uP.z,20.)),fb(p*vec2(34.*uP.z,20.)+40.))-.5)*vec2(.016,.026)*(1.-.75*gs(er,1.8)); q+=(vec2(vn(p*vec2(210.*uP.z,190.*uP.w)),vn(p*vec2(210.*uP.z,190.*uP.w)+9.))-.5)*vec2(.006,.012)*(1.-.75*gs(er,1.8));
+  vec2 q=mix(p,ctr,min(.58,sm*.8)*step(.001,uS.x)); q+=(vec2(fb(p*vec2(34.*uP.z,20.)),fb(p*vec2(34.*uP.z,20.)+40.))-.5)*vec2(.016,.026)*(1.-.75*gs(er,1.8)); q+=(vec2(vn(p*vec2(210.*uP.z,190.*uP.w)),vn(p*vec2(210.*uP.z,190.*uP.w)+9.))-.5)*vec2(.006,.012)*(1.-.75*gs(er,1.8));
   vec3 c=vec3(0.); for(int i=0;i<9;i++){ float a=float(i)*2.4,rr=sqrt(float(i)/8.); vec2 z=q+vec2(cos(a),sin(a)*2.)*rr*.0034; c+=texture2D(t,vec2(clamp(z.x,.001,.999),.5+.5*cos(3.14159265*clamp(z.y,0.,1.)))).rgb/9.; }
   float lu=dot(c,vec3(.3,.59,.11)); c=mix(vec3(lu),c,.9);
   float n=fb(p*vec2(26.*uP.z,14.)),n1=fb(p*vec2(7.*uP.z,5.)+3.),n2=vn(p*vec2(240.*uP.z,420.*uP.w)),n3=vn(p*vec2(620.*uP.z,620.*uP.w)+5.);
@@ -235,7 +235,7 @@ void main(){ vec2 p=vec2(vUv.x,1.-vUv.y); gillE=0.; ctr=p; float h=H(p); vec2 cc
   /* build (and cache) geometry + materials of a species */
   const cache = {};
   A.speciesAssets = sp => {
-    const lo = !!A.paintLo, key = sp.id + (lo ? '|lo' : ''); if (cache[key]) return cache[key];
+    const lo = !!A.paintLo, key = sp.id + (lo ? '|lo' : A.paintUltra ? '|ul' : ''); if (cache[key]) return cache[key];
     const M = A.buildModel(sp, lo), m = sp.m, sh = m.sheen || [M.sheen || 0, 0, M.rough || .4], model = M.model, fish = model === 'FISH';
     const W = m.wave || [5.2, .02, .02, .12];
     const X = fish ? [sp.gape > .6 ? .75 : .5, m.b === 'puffer' ? 1.15 : m.b === 'gulper' ? 1.6 : 0, sp.act === 'jaw' ? .1 : 0, m.flapV ? .1 : 0] : model === 'CRUST' ? [sp.act === 'punch' || sp.act === 'spear' ? .55 : .8, sp.act === 'punch' ? 2 : sp.act === 'spear' ? 2.6 : 1, 0, 0] : model === 'STAR' ? [M.snake || .2, 0, 0, 0] : model === 'RAY' ? [M.wide || 0, 0, 0, 0] : [0, 0, 0, 0];
@@ -279,7 +279,7 @@ void main(){ vec2 p=vec2(vUv.x,1.-vUv.y); gillE=0.; ctr=p; float h=H(p); vec2 cc
     constructor(canvas) {
       A.engine = this; { const t = new THREE.Data3DTexture(new Uint8Array(1), 1, 1, 1); t.format = THREE.RedFormat; t.needsUpdate = true; U.uOcc.value = t; } const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false, alpha: false });
       r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.NoToneMapping; r.setClearColor('#05070a', 1); r.info.autoReset = false;
-      this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(36, 1, .3, 220); this.quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(36, 1, .3, 420); this.quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
       this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad);
       const gl = r.getContext(); this.half = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float'); this.type = this.half ? THREE.HalfFloatType : THREE.UnsignedByteType;
       const touch = matchMedia('(pointer:coarse)').matches; this.q = { ms: touch ? 2 : 4, pr: Math.min(devicePixelRatio || 1, touch ? 1.6 : 1.75), vol: 1, shadow: touch ? 1024 : 2048, steps: touch ? 14 : 22, hi: !touch };
@@ -323,7 +323,7 @@ void main(){ vec2 q=vUv-.5; float r2=dot(q,q); vec2 ca=q*r2*.006; vec3 c=vec3(te
   for(int i=0;i<24;i++){ float fi=float(i),r=sqrt((fi+.5)/24.)*R,an=fi*2.39996+a0; vec2 u=vUv+vec2(cos(an),sin(an))*r*px; float dz=lin(texture2D(tD,u).r),k=dz<d-.4?clamp(coc(dz)*H*.0105-r+.6,0.,1.):1.; s+=min(texture2D(tH,u).rgb,vec3(6.))*k; w+=k; }
   if(w>.01) c=mix(c,s/w,smoothstep(.35,1.6,R)); } }
  c+=texture2D(tV,vUv).rgb; c+=texture2D(tB,vUv).rgb*bloom; c*=expo*tintc; c=aces(c); float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,sat);
- c=pow(c,vec3(1./2.2)); c*=1.-r2*.62; c+=(fract(sin(dot(gl_FragCoord.xy+time,vec2(12.9898,78.233)))*43758.5453)-.5)*.014; gl_FragColor=vec4(c*fade,1.); }`, { tC: T(), tB: T(), tV: T(), tH: T(), tD: T(), bloom: { value: .16 }, expo: { value: 1.05 }, time: { value: 0 }, near: { value: .3 }, far: { value: 220 }, focus: { value: 20 }, ap: { value: 0 }, fade: { value: 1 }, sat: { value: 1.12 }, px: { value: new THREE.Vector2() }, tintc: { value: C('#fff') } });
+ c=pow(c,vec3(1./2.2)); c*=1.-r2*.62; c+=(fract(sin(dot(gl_FragCoord.xy+time,vec2(12.9898,78.233)))*43758.5453)-.5)*.014; gl_FragColor=vec4(c*fade,1.); }`, { tC: T(), tB: T(), tV: T(), tH: T(), tD: T(), bloom: { value: .16 }, expo: { value: 1.05 }, time: { value: 0 }, near: { value: .3 }, far: { value: 420 }, focus: { value: 20 }, ap: { value: 0 }, fade: { value: 1 }, sat: { value: 1.12 }, px: { value: new THREE.Vector2() }, tintc: { value: C('#fff') } });
     }
     resize(w, h) {
       const pr = this.q.pr, W = this.W = Math.max(2, Math.round(w * pr)), H = this.H = Math.max(2, Math.round(h * pr)); this.r.setPixelRatio(1); this.r.setSize(W, H, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();

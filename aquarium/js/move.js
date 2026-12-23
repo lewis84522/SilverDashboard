@@ -193,7 +193,7 @@
     for (const s in by) {
       const L = by[s], sp = A.SP[s], p = this.pools[s] || (this.pools[s] = { lo: null, hi: null, t: 0 }), k = sp.m.k; let big = 0;
       /* near animals get the full sculpt, far ones a light one */
-      for (const a of L) { const f = sp.len * a.g * tn / (Math.hypot(a.px === undefined ? a.x - cp.x : a.px - cp.x, (a.py === undefined ? a.y : a.py) - cp.y, (a.pz === undefined ? a.z : a.pz) - cp.z) + .1); a.near = (hi || fol) && f > (a.near ? .19 : .25) && a.ph !== undefined; if (a.near) big++; }
+      for (const a of L) { const f = sp.len * a.g * tn / (Math.hypot(a.px === undefined ? a.x - cp.x : a.px - cp.x, (a.py === undefined ? a.y : a.py) - cp.y, (a.pz === undefined ? a.z : a.pz) - cp.z) + .1); a.near = (hi || fol) && f > (hi ? (a.near ? .085 : .11) : a.near ? .19 : .25) && a.ph !== undefined; if (a.near) big++; }
       if (big && (!p.hi || p.hi.cap < big)) { if (now - (this.hiT || 0) > 450 && this.speed < 120) { this.hiT = now; if (p.hi) p.hi.pool.dispose(); p.hi = make(sp, big, false); } }
       if (big) p.t = now; else if (p.hi && now - p.t > 25000) { p.hi.pool.dispose(); A.disposeSpecies(s); p.hi = null; }
       if (!p.lo || p.lo.cap < L.length) { if (p.lo) p.lo.pool.dispose(); p.lo = make(sp, L.length, true); }

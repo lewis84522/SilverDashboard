@@ -28,10 +28,12 @@
   const SLIM = { eeel: .4, moray: .3, oarfish: .16, hagfish: .3, lamprey: .3, wolfeel: .35, lungfish: .5, gulper: .2, gardeneel: .15, spidercrab: .12, gpo: .25, blacktip: .7, barracuda: .5, manta: .5, mola: 1.2, bichir: .5, seahorse: .4, seadragon: .3 };
   A.mass = (sp, g = 1) => { const k = SLIM[sp.id] || { snail: .3, cnid: .3, echi: .3, jelly: .15, crust: .4, insect: .4, worm: .02, ceph: .5 }[sp.cls] || 1; return .012 * k * Math.pow(Math.min(sp.cm, 260) * g, 2); };
   const SYM = { anemone: ['anemone', 'carpet'], pistol: ['pistol'] };
-  A.friends = (a, b) => (a.sym && SYM[a.sym].includes(b.id)) || (b.sym && SYM[b.sym].includes(a.id)) || a.clean || b.clean;
+  /* cleaner shrimp are safe with the fish they serve, not with things that swallow whatever moves */
+  const cleans = (a, b) => a.clean && b.cls === 'fish' && b.hunt !== 'gulp';
+  A.friends = (a, b) => (a.sym && SYM[a.sym].includes(b.id)) || (b.sym && SYM[b.sym].includes(a.id)) || cleans(a, b) || cleans(b, a);
   /* could p (at size pg) take q (at size qg)? pack = how many hunters are together */
   A.canEat = (p, pg, q, qg, pack = 1) => {
-    if (p === q && (qg > pg * .35 || p.cls === 'jelly' || p.cls === 'cnid' || p.live)) return false; if (A.friends(p, q)) return false; if (!A.eats(p, A.preyTag(q))) return false;
+    if (p.id === 'harlequin' && !['starfish', 'brittle', 'sunflower'].includes(q.id)) return false; if (p === q && (qg > pg * .35 || p.cls === 'jelly' || p.cls === 'cnid' || p.live)) return false; if (A.friends(p, q)) return false; if (!A.eats(p, A.preyTag(q))) return false;
     const lp = p.len * pg, lq = q.len * qg; if (p.gape < .13 && lq > lp * .2) return false; const reach = p.gape * (p.hunt === 'pack' ? 1 + Math.min(1.1, (pack - 1) * .2) : 1);
     if (lq > lp * reach) return false; if (q.armor > 1 && !(p.crush && (q.armor < 3 || p.tier > 2))) return false; if (q.toxic === 2 && qg > .4) return false; if (q.still && q.tier > 1 && qg > .5) return false; return true;
   };
@@ -49,6 +51,7 @@
       if (sp.sym && !L.some(o => SYM[sp.sym].includes(o.sp.id))) add('tip', `给${sp.n}配上${sp.sym === 'anemone' ? '海葵' : '枪虾'}，能看到共生行为`);
     }
     const hunts = []; for (const p of L) { const v = L.filter(q => A.canEat(p.sp, .9, q.sp, .8, p.n)); if (v.length) hunts.push([p.sp, v]); } hunts.sort((a, b) => b[1].length - a[1].length).slice(0, 5).forEach(([p, v]) => add('hunt', `${p.n}会捕食${v.slice(0, 4).map(q => q.sp.n).join('、')}${v.length > 4 ? `等 ${v.length} 种` : ''}`));
+    if (A.clash) { let k = 0; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length && k < 5; j++) { const c = A.clash(L[i].sp, L[j].sp); if (c && c.k === 'mix') { k++; add('warn', `${A.short(L[i].sp)}配${A.short(L[j].sp)}：${c.t}`); } } }
     const den = load / V; if (den > .3) add('bad', `负载过高（约为安全值的 ${(den / .16).toFixed(1)} 倍），氨会迅速累积`); else if (den > .16) add('warn', '生物偏多，需要强过滤和勤换水');
     if (E.dark && L.some(x => A.eats(x.sp, 'light'))) add('warn', '这里太暗，靠光合共生的动物会挨饿'); if (n > 0 && L.every(x => x.sp.tier > 1)) add('tip', '清一色掠食者：记得开自动投喂，否则会互相残杀'); return { out, load: den / .16, n };
   };

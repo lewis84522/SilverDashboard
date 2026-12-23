@@ -11,19 +11,20 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<canvas id="tank" aria-label="水族箱三维画面。拖动转动视角，滚轮或双指缩放，点击生物查看。" tabindex="0"></canvas>
+<canvas id="tank" aria-label="水族箱三维画面。向任意方向拖动可绕着鱼缸转一整圈，滚轮或双指缩放，点击生物看特写。" tabindex="0"></canvas>
 
 <header id="top">
   <button id="lib-btn" class="tankname" type="button" aria-label="打开生态库"><span data-i="stack"></span><span class="nm"><b id="t-name">水族箱</b><small id="t-sub">正在准备</small></span></button>
   <span class="sp"></span>
   <button id="new-btn" class="ic txt" type="button"><span data-i="plus"></span><span>新建</span></button>
-  <button id="home-btn" class="ic" type="button" aria-label="回到全景" title="回到全景"><span data-i="frame"></span></button>
+  <button id="view-btn" class="ic txt" type="button" aria-expanded="false" aria-controls="views"><span data-i="turn"></span><span>视角</span></button>
   <button id="shot-btn" class="ic" type="button" aria-label="截图" title="截图" hidden><span data-i="camera"></span></button>
   <button id="snd-btn" class="ic" type="button" aria-label="打开声音" aria-pressed="false" title="声音"><span data-i="mute"></span></button>
   <button id="side-btn" class="ic txt" type="button" aria-expanded="false" aria-controls="side"><span data-i="pulse"></span><span>状态</span></button>
   <claude-share></claude-share>
 </header>
 
+<div id="views" role="group" aria-label="观看角度" hidden></div>
 <div id="tag" hidden></div>
 <div id="alerts" role="status" aria-live="polite"></div>
 
@@ -33,7 +34,7 @@
   <div class="row"><button id="hello-new" class="pri" type="button">新建我的生态</button><button id="hello-stay" type="button">先看看这一缸</button></div>
 </section>
 
-<section id="card" aria-label="生物资料" hidden></section>
+<section id="focus" role="dialog" aria-label="生物特写" hidden></section>
 
 <aside id="side" aria-label="生态状态" hidden>
   <div class="tabs" role="tablist" id="side-tabs"></div>
@@ -61,6 +62,7 @@
 <script src="js/lib.js"></script>
 <script src="js/species-fish.js"></script>
 <script src="js/species-other.js"></script>
+<script src="js/species-bio.js"></script>
 <script src="js/models-fish.js"></script>
 <script src="js/models-crust.js"></script>
 <script src="js/models-soft.js"></script>
@@ -69,12 +71,16 @@
 <script src="js/flora.js"></script>
 <script src="js/terrain.js"></script>
 <script src="js/render.js"></script>
+<script src="js/stage.js"></script>
 <script src="js/tiles.js"></script>
 <script src="js/world.js"></script>
 <script src="js/eco.js"></script>
+<script src="js/bond.js"></script>
 <script src="js/move.js"></script>
 <script src="js/store.js"></script>
 <script src="js/main.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/focus.js"></script>
+<script src="js/boot.js"></script>
 </body>
 </html>

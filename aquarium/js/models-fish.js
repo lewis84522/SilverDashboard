@@ -7,18 +7,18 @@
   const { Geo, Paint, V, clamp, lerp, smooth, curve, rng, fbm3, noise2, mixc, TAU } = A;
   /* [t, top, bottom, width] — nose → peduncle, 1 = half of the species' max height/width */
   const BODY = {
-    fusi: [[0, .06, .06, .08], [.05, .3, .26, .42], [.14, .62, .58, .74], [.3, .96, .94, 1], [.48, 1, 1, .94], [.7, .72, .74, .64], [.87, .42, .42, .34], [1, .34, .34, .16]],
+    fusi: [[0, .1, .1, .14], [.04, .36, .33, .5], [.13, .68, .64, .8], [.3, .96, .94, 1], [.48, 1, 1, .94], [.7, .72, .74, .64], [.87, .42, .42, .34], [1, .34, .34, .16]],
     torp: [[0, .1, .1, .14], [.05, .38, .34, .5], [.15, .74, .7, .85], [.32, 1, 1, 1], [.55, .95, .95, .92], [.78, .62, .62, .58], [.92, .4, .38, .34], [1, .38, .36, .2]],
     deep: [[0, .12, .22, .22], [.035, .3, .46, .5], [.12, .66, .8, .8], [.28, 1, 1, 1], [.5, .98, .92, .9], [.72, .62, .58, .58], [.9, .26, .24, .28], [1, .22, .22, .14]],
-    disc: [[0, .05, .06, .12], [.05, .24, .24, .45], [.16, .66, .62, .85], [.36, 1, .98, 1], [.58, .95, .95, .85], [.8, .52, .52, .5], [.93, .2, .2, .25], [1, .16, .16, .12]],
+    disc: [[0, .06, .07, .14], [.05, .29, .28, .5], [.16, .66, .62, .85], [.36, 1, .98, 1], [.58, .95, .95, .85], [.8, .52, .52, .5], [.93, .2, .2, .25], [1, .16, .16, .12]],
     disc2: [[0, .06, .08, .14], [.05, .3, .28, .5], [.16, .7, .64, .85], [.38, 1, 1, 1], [.62, .94, .94, .85], [.84, .56, .56, .45], [.95, .26, .26, .24], [1, .22, .22, .14]],
-    plump: [[0, .08, .1, .14], [.05, .34, .3, .5], [.15, .66, .62, .86], [.38, 1, 1, 1], [.6, .82, .92, .85], [.82, .4, .42, .4], [1, .22, .22, .16]],
+    plump: [[0, .1, .12, .16], [.045, .42, .38, .6], [.14, .74, .7, .92], [.38, 1, 1, 1], [.6, .82, .92, .85], [.82, .4, .42, .4], [1, .22, .22, .16]],
     cat: [[0, .1, .16, .4], [.05, .34, .4, .75], [.15, .78, .55, .98], [.3, 1, .6, 1], [.5, .92, .6, .85], [.75, .62, .5, .55], [1, .42, .36, .18]],
     flat: [[0, .1, .2, .5], [.04, .4, .34, .86], [.14, .9, .4, 1], [.28, 1, .42, .96], [.5, .78, .4, .68], [.75, .5, .34, .36], [1, .34, .26, .16]],
     taper: [[0, .1, .1, .2], [.05, .4, .4, .6], [.14, .78, .8, .9], [.28, 1, 1, 1], [.5, .86, .88, .8], [.75, .54, .56, .5], [1, .2, .2, .14]],
     hatchet: [[0, .16, .1, .2], [.06, .3, .34, .6], [.18, .34, 1, .9], [.34, .36, 1.5, 1], [.52, .38, 1.2, .8], [.7, .36, .6, .5], [.88, .28, .24, .3], [1, .22, .2, .16]],
     cich: [[0, .1, .1, .16], [.05, .4, .32, .5], [.15, .78, .66, .85], [.32, 1, .96, 1], [.55, .94, .9, .9], [.78, .6, .6, .55], [.92, .4, .4, .3], [1, .38, .38, .18]],
-    hump: [[0, .16, .16, .2], [.035, .6, .36, .5], [.08, 1, .5, .72], [.16, 1.1, .66, .86], [.32, .98, .86, 1], [.55, .88, .84, .86], [.78, .56, .56, .5], [.92, .38, .38, .28], [1, .36, .36, .18]],
+    hump: [[0, .13, .16, .18], [.04, .42, .36, .46], [.095, .84, .55, .72], [.16, 1.09, .69, .86], [.235, 1.12, .8, .96], [.36, 1, .9, 1], [.55, .88, .84, .86], [.78, .56, .56, .5], [.92, .38, .38, .28], [1, .36, .36, .18]],
     eel: [[0, .16, .16, .2], [.02, .5, .46, .55], [.06, .9, .9, .95], [.12, 1, 1, 1], [.5, .96, .96, .92], [.8, .7, .7, .6], [.95, .36, .36, .26], [1, .16, .16, .08]],
     aro: [[0, .3, .06, .16], [.05, .44, .34, .5], [.12, .56, .72, .8], [.25, .66, 1, 1], [.5, .72, 1.1, 1], [.75, .64, .9, .7], [.92, .44, .5, .36], [1, .36, .38, .16]],
     gar: [[0, .16, .16, .34], [.05, .24, .22, .42], [.13, .36, .32, .5], [.2, .8, .74, .92], [.28, 1, .96, 1], [.7, .98, .96, .96], [.88, .66, .64, .58], [1, .5, .48, .3]],
@@ -45,7 +45,7 @@
   };
   const FIN = {
     tri: [[0, .1], [.3, 1], [1, .35]], sail: [[0, .2], [.15, .85], [.4, 1], [1, .5]], round: [[0, .3], [.3, .9], [.6, 1], [1, .5]], flat: [[0, .35], [.1, .85], [.85, 1], [1, .6]],
-    long: [[0, .15], [.4, .5], [.8, 1], [1, .85]], point: [[0, .15], [.25, 1], [.5, .45], [1, .2]], thread: [[0, 1], [.08, .5], [.2, .2], [1, .12]], spiky: [[0, .6], [.3, 1], [1, .5]],
+    long: [[0, .15], [.4, .5], [.8, 1], [1, .85]], point: [[0, .15], [.25, 1], [.5, .45], [1, .2]], thread: [[0, 1], [.035, .7], [.08, .42], [.16, .27], [.4, .22], [.75, .2], [1, .12]], spiky: [[0, .6], [.3, 1], [1, .5]],
     lion: [[0, .7], [.35, 1], [1, .55]], saw: [[0, .8], [.5, 1], [1, .8]], dip: [[0, .5], [.25, .9], [.5, .5], [.7, 1], [1, .5]], shark: [[0, 0], [.55, 1], [.75, .55], [1, .06]], blade: [[0, .7], [.5, 1], [1, .75]],
   };
   const TAIL = {
@@ -60,7 +60,7 @@
     const m = sp.m, B = new Geo(), F = new Geo(), tail = m.tail, H = m.h * .5, W = m.w * .5, prof0 = curve(BODY[m.b]), eelish = m.b === 'eel' || m.b === 'gulper' || m.b === 'viper';
     const P = new Paint(lo ? 512 : 1024, lo ? 256 : 512); m.paint(P); // first: skin metadata (scale rows, gill position) also drives the sculpt
     const big = (sp.len || 1) > 1.15, ul = !lo && A.paintUltra ? 1.6 : 1, nr = Math.round((m.nr || (eelish ? 84 : 60) * (lo ? .6 : big ? 1.35 : 1.1)) * ul), half = lo ? 10 : Math.round((big ? 20 : 16) * ul), pw = eelish ? 1.15 : 1.5;
-    const X = t => .5 - t * (1 - tail), jt = m.jaw ? m.jaw[0] : .08, gap = m.jaw ? m.jaw[1] : .02, up = m.jawUp || 0, under = m.under || 0, gt = P.gl || (eelish ? .12 : .23);
+    const X = t => .5 - t * (1 - tail), jt = m.jaw ? m.jaw[0] : .066, gap = m.jaw ? m.jaw[1] : .02, up = m.jawUp || 0, under = m.under || 0, gt = P.gl || (eelish ? .12 : .23);
     const ex = m.b === 'box' ? .5 : m.b === 'bat' ? .8 : 1, yc = t => up * H * .5 * Math.pow(clamp(1 - t / (jt * 2.4)), 1.5);
     /* blunt template noses are closed into a rounded snout */
     const t0 = m.sucker ? 1e-6 : m.b === 'gulper' || m.b === 'viper' ? .02 : Math.min(.045, jt * .6), prof = (t, tr = t) => { if (tr >= t0) return prof0(t); const q = tr / t0, p = prof0(Math.max(t, lerp(t0 * .5, t0, q))), r = Math.sqrt(Math.max(0, 1 - (1 - q) * (1 - q))); return p.map(x => x * r); };
@@ -91,8 +91,8 @@
     // lips: soft rolls that follow the gape
     if (!m.sucker && !m.beak && m.lip !== 0 && !LIP) {
       const R0 = (m.lip || 1) * Math.min(.0095, Math.max(.0026, m.h * .021)), n = lo ? 10 : 16;
-      for (const lower of [0, 1]) { const pts = [], ts = []; for (let i = -n; i <= n; i++) { const q = Math.abs(i) / n, a = q * q * jt * 1.02, t = lower ? tl(a) : Math.max(a, under * .95), p = prof(t, Math.max(a, lower ? 0 : under * .95)); pts.push(V(X(t) - R0 * .55 * (1 - q), yc(t) + (lower ? -1 : 1) * R0 * .6 * (1 - q * .7), Math.sign(i) * (p[2] * W * .985 + R0 * .2))); ts.push(t); }
-        const N = pts.length - 1; B.tube(pts, q => { const e = Math.abs(q * 2 - 1); return R0 * (1 - e ** 4 * .75) * (lower ? 1.1 : 1); }, 10, { uv: q => [Math.max(.004, ts[Math.round(q * N)]), lower ? .44 : .56], col: '#fff', k: lower ? 3 : 0, u: q => lower ? jw(ts[Math.round(q * N)]) : 0, w: gap, pv }); }
+      for (const lower of [0, 1]) { const pts = [], ts = []; for (let i = -n; i <= n; i++) { const q = Math.abs(i) / n, a = q * q * jt * 1.02, t = lower ? tl(a) : Math.max(a, under * .95), p = prof(t, Math.max(a, lower ? 0 : under * .95)); pts.push(V(X(t) - R0 * 1.05 * (1 - q * q), yc(t) + (lower ? -1 : 1) * R0 * .72 * (1 - q * .55), Math.sign(i) * (p[2] * W * .985 - R0 * (.12 + .5 * q)))); ts.push(t); }
+        const N = pts.length - 1; B.tube(pts, q => { const e = Math.abs(q * 2 - 1); return R0 * 1.12 * (1 - e ** 3 * .7) * (lower ? 1.06 : 1) * (1 + .05 * Math.sin(q * 60)); }, 12, { uv: q => [Math.max(.004, ts[Math.round(q * N)]), lower ? .44 : .56], col: '#fff', k: lower ? 3 : 0, u: q => lower ? jw(ts[Math.round(q * N)]) : 0, w: gap, pv }); }
     }
     // teeth: flattened, slightly recurved blades rooted in the gum
     if (m.teeth) {
@@ -110,9 +110,9 @@
     if (ey) {
       const [t, yf, r, ic] = ey, p = prof(t), top = yf > .8;
       for (const sd of [-1, 1]) {
-        const y = yc(t) + (yf >= 0 ? p[0] : p[1]) * H * (top ? .92 : yf), z = top ? sd * Math.min(p[2] * W * .5, r * 1.5) : sd * (zAt(t, yf) - r * .42), dir = top ? [.25, .35, sd] : [.12, .05, sd];
-        if (top) B.ball([X(t), y - r * .62, z], [r * 1.5, r * 1.2, r * 1.2], { col: '#fff', uv: d => [t, .9], su: 12, sv: 16 });
-        B.eye([X(t), y - (top ? r * .1 : 0), z], [r, r, r * (top ? 1 : .8)], dir, { col: ic });
+        const y = yc(t) + (yf >= 0 ? p[0] : p[1]) * H * (top ? .92 : yf), z = top ? sd * Math.min(p[2] * W * .5, r * 1.5) : sd * (zAt(t, yf) - r * (m.b === 'eel' ? .3 : .36)), dir = top ? [.25, .35, sd] : [.12, .05, sd];
+        if (top) B.ball([X(t), y - r * .7, z], [r * 1.55, r * 1.3, r * 1.12], { col: '#fff', uv: d => [clamp(t - d[0] * r * 1.55 / (1 - tail), .01, .9), clamp(.8 + .13 * d[1], 0, 1)], su: 20, sv: 28, mod: d => 1 + .05 * Math.exp(-(((d[1] - .52) / .16) ** 2)) });
+        B.eye([X(t), y - (top ? r * .16 : 0), z], [r, r, r * (top ? 1 : .6)], dir, { col: ic, su: 24, sv: 32, sq: top ? [1.12, 1.12] : [1.24, 1.24] });
       }
     }
     if (m.dome) {
@@ -157,8 +157,8 @@
     const corner = (s, a, b, fl) => s < a ? Math.sqrt(1 - (1 - s / a) ** 2) : s > 1 - b ? fl + (1 - fl) * Math.sqrt(Math.max(0, 1 - ((s - 1 + b) / b) ** 2)) : 1;
     const fc = Paint.rgb(m.fin.c[0]).map(x => Math.pow(x / 255, 2.2)), fc2 = Paint.rgb(m.fin.c[1]).map(x => Math.pow(x / 255, 2.2));
     const median = (f, sg, c) => {
-      if (!f) return; const [ta, tb, h, sw, sh] = f, fn = curve(FIN[sh] || FIN.sail), S = SPINY[sh], nu = S ? S[0] * 8 : Math.round(36 * q1);
-      const at = (s, r) => { const t = lerp(ta, tb, s), p = prof(t); let k = fn(s)[0], cr = 1; if (S) { const q = s * S[0] % 1; k *= lerp(S[1], 1, Math.pow(Math.abs(q * 2 - 1), sh === 'lion' ? 2.6 : 1.8)); } else { cr = corner(s, sh === 'shark' ? .02 : .1, sh === 'shark' ? .02 : .16, .12); k *= cr; } const y0 = yc(t) + sg * (sg > 0 ? p[0] : p[1]) * H * .93; return [X(t) - sw * Math.pow(r, 1.35) * (.45 + s * .75) * (s > .5 ? .25 + .75 * cr : 1), y0 + sg * h * k * r * (sh === 'long' || sh === 'point' ? 1 - .15 * r : 1), 0, k]; };
+      if (!f) return; const [ta, tb, h, sw, sh] = f, fn = curve(FIN[sh] || FIN.sail), S = SPINY[sh], nu = S ? S[0] * 8 : Math.round((sh === 'thread' ? 84 : 36) * q1);
+      const at = (s, r) => { const t = lerp(ta, tb, s), p = prof(t); let k = fn(s)[0], cr = 1; if (S) { const q = s * S[0] % 1; k *= lerp(S[1], 1, Math.pow(Math.abs(q * 2 - 1), sh === 'lion' ? 2.6 : 1.8)); } else { cr = corner(s, sh === 'shark' ? .02 : sh === 'thread' ? .012 : .1, sh === 'shark' ? .02 : .16, .12); k *= cr; } const y0 = yc(t) + sg * (sg > 0 ? p[0] : p[1]) * H * .93; return [X(t) - sw * Math.pow(r, 1.35) * (sh === 'thread' ? Math.pow(k, 1.1) : (.45 + s * .75) * (s > .5 ? .25 + .75 * cr : 1)), y0 + sg * h * k * r * (sh === 'long' || sh === 'point' ? 1 - .15 * r : 1), 0, k]; };
       const wv = k => floppy(h * k + sw * .4) * (S || sh === 'shark' || sh === 'blade' ? .12 : 1);
       F.grid(nu, Math.round(9 * q1) + 1, (s, r) => { const a = at(s, r); return { p: a.slice(0, 3), uv: cell(c, s, r), col: '#fff', k: 1, u: r, w: wv(fn(s)[0]) }; });
       if (S) for (let i = 0; i <= S[0]; i++) { const s = clamp(i / S[0], .004, .996), pts = [0, .25, .5, .75, 1, 1.06].map(r => { const a = at(s, r); return V(a[0], a[1], 0); }), ln = h * fn(s)[0], pat = m.fin.pat; B.tube(pts, r => Math.max(.0008, Math.min(.007, .0035 + ln * .012) * (1 - r * .85)), 7, { uv: () => [-1, 1], col: r => pat && pat[0] === 'bars' ? (Math.sin(r * pat[2] * 5) > 0 ? col3(pat[1]) : fc) : [lerp(fc[0], fc2[0], r) * 1.15, lerp(fc[1], fc2[1], r) * 1.15, lerp(fc[2], fc2[2], r) * 1.15], k: 1, u: r => Math.min(1, r), w: wv(fn(s)[0]) }); }

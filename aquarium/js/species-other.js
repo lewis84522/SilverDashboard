@@ -87,7 +87,7 @@
 
   /* ═════════ 棘皮 / 蠕虫 ═════════ */
   S('starfish', '蓝指海星', 'Linckia laevigata', { w: 'S', t: [22, 28], cm: 25, len: 1.3, cls: 'echi', yrs: 10, hab: 'glass', spd: .08, diet: ['detritus', 'algae'], armor: 1, brood: [1, 2], fact: '断掉的一条腕能长成一只新海星，像拖着尾巴的彗星。',
-    m: { k: 'star', body: ['#1a4ae0', '#4a8aff'], arms: 5, thin: .2 } });
+    m: { k: 'star', body: ['#1b49d2', '#2f66e6'], arms: 5, thin: .142, disc: .088 } });
   S('sunflower', '向日葵海星', 'Pycnopodia helianthoides', { w: 'S', t: [6, 15], cm: 80, len: 2.4, cls: 'echi', yrs: 40, tier: 2, rare: 1, hab: 'crawl', spd: .3, diet: ['echi', 'snail', 'detritus', 'meat'], gape: .6, crush: 1, hunt: 'grab', vol: 300, brood: [1, 2], fact: '最快的海星，每分钟可爬约 1 米，是海胆的头号克星；因消瘦病极度濒危。',
     m: { k: 'star', body: ['#e8622a', '#f0a86a'], arms: 20, thin: .15, soft: 1 } });
   S('brittle', '蛇尾海星', 'Ophiothrix fragilis', { w: 'S', t: [8, 26], cm: 15, len: 1.3, cls: 'echi', yrs: 8, hab: 'crawl', spd: .5, night: 1, diet: ['detritus', 'plankton', 'meat'], brood: [2, 4], fact: '五条腕像蛇一样扭动，是棘皮动物里跑得最快的一类。',
