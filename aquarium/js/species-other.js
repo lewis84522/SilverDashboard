@@ -63,9 +63,9 @@
   S('gpo', '北太平洋巨型章鱼', 'Enteroctopus dofleini', { w: 'S', t: [6, 15], cm: 300, len: 3.2, cls: 'ceph', yrs: 4, tier: 3, rare: 1, hab: 'crawl', spd: .8, burst: 2.6, diet: ['crust', 'fish', 'snail', 'meat', 'ceph'], gape: .55, crush: 1, hunt: 'grab', act: 'ink', solo: 1, den: 1, vol: 1500, brood: [2, 5], fact: '会开瓶盖、走迷宫、认人脸；雌性一生产卵一次，守护到饿死。',
     m: { k: 'octo', body: ['#a8321c', '#e88a6a'], arm: 1.35, warts: 1 } });
   S('dumbo', '小飞象章鱼', 'Grimpoteuthis sp.', { w: 'S', t: [1, 9], cm: 25, len: 1.4, cls: 'ceph', yrs: 4, rare: 2, hab: 'hover', z: [.12, .7], spd: .4, diet: ['crust', 'worm', 'plankton'], gape: .12, deep: 1, brood: [1, 3], fact: '扇动一对“大象耳朵”悬停，能生活在 7000 米深的海底。',
-    m: { k: 'dumbo', body: ['#e07f52', '#f8b98e'], ear: 1 } });
+    m: { k: 'dumbo', body: ['#b8532f', '#dc9068'], ear: 1 } });
   S('vampsquid', '幽灵蛸（吸血鬼乌贼）', 'Vampyroteuthis infernalis', { w: 'S', t: [1, 9], cm: 30, len: 1.6, cls: 'ceph', yrs: 8, rare: 2, hab: 'hover', z: [.2, .75], spd: .5, diet: ['detritus', 'plankton'], act: 'cloak', deep: 1, brood: [1, 3], fact: '名字吓人却只吃“海雪”；遇敌时把触手翻卷成带刺斗篷，还会喷发光黏液。',
-    m: { k: 'dumbo', body: ['#6a1420', '#a82a34'], ear: .75, web: 1, eyeC: '#3a8aff', glow: '#4ab0ff' } });
+    m: { k: 'dumbo', body: ['#4a0e16', '#92242a'], ear: .75, web: 1, eyeC: '#3a8aff', glow: '#4ab0ff' } });
   S('cuttle', '火焰乌贼', 'Metasepia pfefferi', { w: 'S', t: [23, 28], cm: 8, len: 1.1, cls: 'ceph', yrs: 1.2, tier: 2, rare: 1, hab: 'hover', z: [.03, .3], spd: .4, burst: 2, diet: ['crust', 'fish'], gape: .4, hunt: 'grab', act: 'flash', toxic: 1, brood: [2, 5], fact: '皮肤像霓虹灯一样流动变色，肌肉有毒；常用腹部两个瓣“走路”。',
     m: { k: 'cuttle' } });
 
