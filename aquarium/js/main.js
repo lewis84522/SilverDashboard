@@ -3,7 +3,7 @@
 (function (A) {
   const { clamp, lerp, smooth } = A, $ = id => document.getElementById(id), R = Math.random;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const G = A.G = { eco: null, sim: null, world: null, eng: null, speed: 1, lastSpeed: 1, tool: 'look', food: 'flake', amount: 1, prop: null, addS: null, stage: null, sel: null, selProp: null, hover: null, df: 1, dh: 12.5, dirty: 0, starter: false, cover: 0 };
+  const G = A.G = { eco: null, sim: null, world: null, eng: null, speed: 1, lastSpeed: 1, tool: 'look', food: 'flake', amount: 1, prop: null, stage: null, sel: null, selProp: null, hover: null, df: 1, dh: 12.5, dirty: 0, starter: false, cover: 0 };
   const canvas = $('tank');
 
   G.view = () => { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; return [w, h]; };
@@ -84,7 +84,6 @@
   const click = (nx, ny) => {
     const r = G.world.ray(nx, ny), sim = G.sim;
     if (G.tool === 'prop' && G.prop) { const g = G.world.pickGround(r); if (g) { const p = G.dropProp(G.prop, g.x, g.z); G.selProp = p; if (A.PROPS[G.prop].wall || G.prop === 'mirror') { G.prop = null; } A.ui.select(); A.ui.tray(); } return; }
-    if (G.tool === 'add' && G.addS) { const p = surfaceHit(r); if (p) { sim.add(G.addS, G.addN || 1, p.x, p.z); G.touch(); A.ui.refresh(); } return; }
     if (G.tool === 'tap') { const g = G.world.pickGlass(r); if (g) { sim.tap(g.x, g.y, g.z); G.world.fx.add(4, g.x - g.nx * .1, g.y, g.z - g.nz * .1, 0, 0, 0, .3, .5, '#d8fff4', .7, 5); A.snd && A.snd.play('tap'); sim.log('act', '敲击玻璃', { g: 'tap', f: n => `敲击玻璃 ${n} 次` }); G.touch(); } return; }
     const a = sim.pick(r), hp = G.world.pickProp(r); if (G.tool === 'net') { if (a) { sim.net(a); if (G.sel === a) G.sel = null; G.touch(); A.ui.refresh(); } return; }
     if (G.tool === 'prop') { G.selProp = hp && propById(hp.id) || null; A.ui.select(); return; } if (a) A.focus.open(a.sp, a, [nx, ny]);
@@ -96,7 +95,7 @@
   const pointer = dt => {
     const w = G.world, ring = w.ring; ring.visible = false; canvas.style.cursor = G.tool === 'look' ? (G.hover ? 'pointer' : 'grab') : G.tool === 'scrape' ? 'cell' : 'crosshair'; if (!pq.on || pq.nx === undefined) { G.hover = null; return; } const r = w.ray(pq.nx, pq.ny);
     if (mode === 'feed' && moved < 9 && performance.now() - t0 > 420 || mode === 'feed' && moved >= 9) { sprinkle -= dt; if (sprinkle <= 0) { sprinkle = .22; const p = surfaceHit(r), F = A.FOODS[G.food]; if (p && !F.liveFish && !F.cloud) { G.sim.feed(G.food, p.x, p.z, .22 * G.amount); G.touch(); } } }
-    const place = G.tool === 'prop' && G.prop, sel = G.tool === 'prop' && !G.prop && G.selProp; if (place || sel) { const g = sel ? G.selProp : w.pickGround(r); if (g) { ring.visible = true; ring.position.set(g.x, w.ter.top(g.x, g.z) * (sel ? 0 : 1) + (sel ? w.ter.ground(g.x, g.z) : 0) + .06, g.z); ring.scale.setScalar(sel ? sel.s * .62 : w.ter.H * .1); } } else if (G.tool === 'feed' || G.tool === 'add') { const p = surfaceHit(r); if (p) { ring.visible = true; ring.position.set(p.x, w.ter.level - .05, p.z); ring.scale.setScalar(1.1); } }
+    const place = G.tool === 'prop' && G.prop, sel = G.tool === 'prop' && !G.prop && G.selProp; if (place || sel) { const g = sel ? G.selProp : w.pickGround(r); if (g) { ring.visible = true; ring.position.set(g.x, w.ter.top(g.x, g.z) * (sel ? 0 : 1) + (sel ? w.ter.ground(g.x, g.z) : 0) + .06, g.z); ring.scale.setScalar(sel ? sel.s * .62 : w.ter.H * .1); } } else if (G.tool === 'feed') { const p = surfaceHit(r); if (p) { ring.visible = true; ring.position.set(p.x, w.ter.level - .05, p.z); ring.scale.setScalar(1.1); } }
     if (pq.mouse && (G.tool === 'look' || G.tool === 'net') && !P.size) { if (n % 4 === 0) G.hover = G.sim.pick(r); } else G.hover = null;
   };
   G.screenOf = a => { const v = new THREE.Vector3(a.px, a.py + a.sp.len * a.g * .28 + .15, a.pz).project(G.eng.cam), b = canvas.getBoundingClientRect(); return [b.left + (v.x + 1) / 2 * b.width, b.top + (1 - v.y) / 2 * b.height, v.z < 1]; };

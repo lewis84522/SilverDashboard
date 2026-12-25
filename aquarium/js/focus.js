@@ -30,7 +30,7 @@
     return [
       h('div.fx-h', {}, h('h1', {}, a && a.name || sp.n), h('em', {}, (a && a.name ? sp.n + ' · ' : '') + (sp.l || '')), h('div.tags', {}, h('span.t' + sp.tier, {}, A.TIERS[sp.tier]), h('span', {}, A.CLS_N[sp.cls]), sp.night && h('span', {}, '夜行'), sp.school >= .7 && h('span', {}, '群游'), sp.toxic && h('span.t2', {}, '有毒'), sp.deep && h('span', {}, '深海'), sp.rare === 2 && h('span.rr', {}, '珍奇'))),
       a && h('div.live', {}, h('p.mood', { id: 'cd-m' }), h('div.bars', { id: 'cd-b' }), h('div.acts', {}, h('button', { onclick: () => A.ui.nameIt(a) }, '取名'), h('button.danger', { onclick: () => { G.sim.net(a); G.touch(); F.close(); A.ui.refresh(); } }, '捞出这只'))),
-      more && h('div.acts', { style: 'margin-bottom:14px' }, h('button.pri', { onclick: () => { const f = more; F.close(); f(); } }, '放进缸里')),
+      more && h('div.acts', { style: 'margin-bottom:14px' }, h('button.pri', { onclick: () => { const f = more; F.close(); f(); } }, '选它')),
       h('p.intro', {}, b[1]),
       h('p.where', {}, b[0]),
       h('h3', {}, '特点'), h('ul.feat', {}, b[2].map(x => h('li', {}, x))),
