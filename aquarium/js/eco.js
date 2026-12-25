@@ -47,7 +47,7 @@
       load += A.mass(sp, .85) * c; n += c; if (sp.w !== w && !(sp.w === 'B' && w !== 'B' && 0)) add('bad', `${sp.n}是${A.WATERS[sp.w]}生物，在${A.WATERS[w]}里会因渗透压失衡在几小时内死亡`);
       const d = T < sp.t[0] ? sp.t[0] - T : T > sp.t[1] ? T - sp.t[1] : 0; if (d > 0) add(d > 4 ? 'bad' : 'warn', `${sp.n}适合 ${sp.t[0]}–${sp.t[1]}°C，当前 ${T}°C${T < sp.t[0] ? '偏冷' : '偏热'}`);
       if (sp.vol && sp.vol > V * 1.01) add(sp.vol > V * 3 ? 'bad' : 'warn', `${sp.n}成体需要约 ${sp.vol} 升，这个缸只有 ${V} 升`);
-      if (sp.school >= .7 && c < 5) add('warn', `${sp.n}是群游动物，少于 5 只会一直紧张`); if ((sp.kin >= .7 || sp.solo) && c > 1) add('warn', `${sp.n}同类相斗，${c} 只会打到只剩强者`);
+      if (sp.school >= .7 && c < 5) add('warn', `${sp.n}是群游动物，少于 5 只会一直紧张`); if ((sp.kin >= .7 || sp.solo) && c > 1) add('warn', `${sp.n}同类相斗，${c} 只会打到只剩强者`); else if (A.temper && A.temper(sp) >= .4 && c > 1) add('tip', `${A.short ? A.short(sp) : sp.n}会争地盘：能看到张鳍对峙和追打`);
       if (sp.sym && !L.some(o => SYM[sp.sym].includes(o.sp.id))) add('tip', `给${sp.n}配上${sp.sym === 'anemone' ? '海葵' : '枪虾'}，能看到共生行为`);
     }
     const hunts = []; for (const p of L) { const v = L.filter(q => A.canEat(p.sp, .9, q.sp, .8, p.n)); if (v.length) hunts.push([p.sp, v]); } hunts.sort((a, b) => b[1].length - a[1].length).slice(0, 5).forEach(([p, v]) => add('hunt', `${p.n}会捕食${v.slice(0, 4).map(q => q.sp.n).join('、')}${v.length > 4 ? `等 ${v.length} 种` : ''}`));
@@ -101,6 +101,8 @@
     _life(dt) {
       const eco = this.eco, q = eco.water, L = this.lightNow(), macro = this.speed >= 30, cnt = this.cnt; let gz = 0, sc = 0, fl = 0, fedS = 0; const area = this.ter.W * this.ter.D * 2.4, dead = [];
       const auto = eco.set.autofeed, h0 = ((eco.time - dt) % 1) * 24, h1 = h0 + dt * 24, meal = auto && [9, 17].some(m => h0 < m && h1 >= m); if (meal) { if (macro) this.macroMeal = 1; else if (this.autoFeed) this.autoFeed(); }
+      /* standing pressure from rivals; a big enough crowd spreads the anger thin */
+      const pr = {}, room = clamp(Math.pow(700 / this.V, .25), .55, 1.2); for (const s in cnt) if (cnt[s] > 0) { let p = 0; for (const t in cnt) { const n = cnt[t] - (t === s ? 1 : 0), r = n > 0 && A.rival && A.rival(A.SP[t], A.SP[s]); if (r) p += r.k * (r.nip ? .8 : 1) * Math.min(1, .6 + n * .2); } const n = cnt[s]; pr[s] = Math.max(0, p - .3) * room * (n > 14 ? .35 : n > 8 ? .6 : 1) * ((A.SP[s].kin || 0) >= .9 && n > 1 ? .62 : .26); }
       for (const a of this.ag) {
         const sp = a.sp, eats = t => A.eats(sp, t), m = Math.sqrt(A.mass(sp, a.g)); a.a += dt; a.h += hungerRate(sp) * dt * (a.busy ? 1.6 : 1) * Math.pow(1.04, q.temp - 24); let bite = 0;
         if (eats('algae') && a.h > .12) { const k = Math.min(a.h, .75 * q.algae / (q.algae + .08) * dt); a.h -= k; gz += k / dt * m * .55 * (sp.diet[0] === 'algae' ? 1.7 : .6); } if (eats('detritus') && a.h > .12) { const k = Math.min(a.h, .7 * q.detritus / (q.detritus + .07) * dt); a.h -= k; sc += k / dt * m * .4 * (sp.diet[0] === 'detritus' ? 1.6 : .5); }
@@ -111,6 +113,7 @@
         a.h = clamp(a.h, 0, 1.25); fedS += 1 - Math.min(1, a.h);
         /* stress */
         const S = {}; const tM = Math.max(0, sp.t[0] - q.temp, q.temp - sp.t[1]); S.temp = Math.min(1.1, tM / 5); S.nh3 = Math.max(0, q.nh3 - .12) * .62; S.no2 = Math.max(0, q.no2 - .35) * .22; const need = sp.ram || sp.spd > 1.8 ? 5.4 : sp.cls === 'fish' ? 4.4 : 3; S.o2 = Math.max(0, need - q.o2) * .36 * (sp.id === 'lungfish' || sp.id === 'betta' || sp.id === 'paradise' || sp.id === 'gar' || sp.cls === 'rept' ? .15 : 1);
+        S.fight = Math.min(sp.kin >= .9 ? .42 : .2, pr[a.s] || 0); if (macro && S.fight > .1 && R() < dt * S.fight * 3) { a.hp -= .06 + R() * .1; a.lastHit = this.t; }
         if (sp.ph) S.ph = Math.max(0, sp.ph[0] - q.ph - .3, q.ph - sp.ph[1] - .3) * .32; const base = Math.max(0, q.no3 - (sp.cls === 'cnid' ? 25 : 70)) / 140 + (sp.vol > this.V ? Math.min(.34, .11 * Math.log2(sp.vol / this.V)) : 0) + clamp((this.den - .2) * .9, 0, .5) + (sp.school >= .7 && cnt[a.s] < 5 ? .2 : 0) + (sp.deep && L > .3 ? .3 : 0) + (a.fear || 0) * .35 + ((sp.den || sp.night) && !this.ter.hides.length && !eco.flora.length ? .14 : 0) + Math.max(0, q.turb - .4) * .3;
         let tgt = base, top = null, tv = 0; for (const k in S) { tgt += S[k]; if (S[k] > tv) { tv = S[k]; top = k; } } a.fear = (a.fear || 0) * Math.pow(.02, dt); a.st += (clamp(tgt) - a.st) * Math.min(1, dt * 5); a.why = tv > .15 ? top : null;
         /* health */

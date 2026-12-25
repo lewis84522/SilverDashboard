@@ -62,17 +62,20 @@ float volAO(vec3 p,vec3 n){ if(uOccOn<.5) return 1.; float a=max(0.,occ(p+n*.7)-
   const fsq = (frag, uniforms, extra) => new THREE.ShaderMaterial(Object.assign({ vertexShader: QUAD_V, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false }, extra || {}));
   /* ───────── creature animation ───────── */
   const ANIM_PARS = `
-attribute vec4 aA,iA,iB; attribute vec3 aP; attribute float aG; uniform vec4 uW,uX; varying vec4 vK; varying vec3 vTint,vOb; varying float vGlow,vExt;
+attribute vec4 aA,iA,iB; attribute vec3 aP; attribute float aG; uniform vec4 uW,uX; uniform vec2 uFl; varying vec4 vK; varying vec3 vTint,vOb; varying float vGlow,vExt;
 vec2 R2(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(c*v.x-s*v.y,s*v.x+c*v.y);}`;
   const HEAD = `float k=aA.x,u=aA.y,sd=aA.z,w=aA.w,ph=iA.x,am=iA.y,bd=iA.z,act=iA.w,ex=iB.w; vec3 pv=aP; vK=vec4(k,u,uv.x,uv.y); vTint=iB.rgb; vOb=position; vGlow=aG; vExt=ex;`;
   const SWAY = (a = '1.') => `if(k==8.){ float q=u*u*${a}; dP+=q*vec3(.03*sin(ph*.3+sd*2.+w*4.),.05*sin(ph*.23+sd+u*2.+w*7.),.05*cos(ph*.27+sd*1.7+u*2.+w*5.)); }`;
   const RIPPLE = `if(k==1.){ dP.z+=(sin(ph*1.2+dP.x*14.-dP.y*6.)*.035*u*u+cos(ph*.7+dP.x*9.)*.012*u)*w; }`;
   const ANIM = {
     FISH: `
+float fl=max(0.,-ex); ex=max(0.,ex);
+if(fl>0.){ if(k==1.){ dP.y*=1.+fl*u*uFl.y*.3; dP.z+=fl*u*.012*sin(ph*3.+dP.x*34.); }
+ else if(k==0.||k==3.){ float hd=.5-uFl.x,g=smoothstep(uFl.x+hd*.27,uFl.x+hd*.04,dP.x)*smoothstep(uFl.x-hd*.05,uFl.x+hd*.02,dP.x); dP.z*=1.+fl*uFl.y*g*.62; dP.y*=1.+fl*uFl.y*g*.07; dN.x+=fl*g*.6; if(dP.y<0.) dP.y*=1.+fl*uFl.y*.16*smoothstep(uFl.x-hd*.1,uFl.x+hd*.2,dP.x)*smoothstep(uFl.x+hd*.8,uFl.x+hd*.35,dP.x); } }
 if(k==3.){ vec3 q=dP-pv; float a=min(w+act*uX.x,1.15),f=max(0.,q.x); q.y-=f*tan(a); q.x-=f*(1.-cos(a)); dP=pv+q; dP.x+=act*u*uX.z; dN.xy=R2(dN.xy,-a*u*.7); }
 if(k==10.){ dP+=u*ex*(pv*1.25-vec3(-length(pv)*.95,pv.yz*.2)); }
 float inf=1.+ex*uX.y*exp(-pow((dP.x-.13)/.3,2.));
-if(k==2.){ pv.yz*=inf; vec3 q=dP-aP; float a=sin(ph*.8+sd*.6)*.34*w*(.55+.45*am)+.08; q.xz=R2(q.xz,sd*a); q.yz=R2(q.yz,sd*sin(ph*.8+1.2)*.22*w); q.z+=sin(ph*1.4-u*3.)*u*u*.02*w; dP=pv+q; dN.xz=R2(dN.xz,sd*a); }
+if(k==2.){ pv.yz*=inf; vec3 q=dP-aP; float a=sin(ph*.8+sd*.6)*.34*w*(.55+.45*am)+.08+fl*.5; q.xz=R2(q.xz,sd*a); q.yz=R2(q.yz,sd*sin(ph*.8+1.2)*.22*w); q.z+=sin(ph*1.4-u*3.)*u*u*.02*w; dP=pv+q; dN.xz=R2(dN.xz,sd*a); }
 else dP.yz*=inf;
 ${RIPPLE} if(k==1.) dP.z+=u*uX.w*sin(ph+dP.x*3.)*sign(dP.y);
 ${SWAY('.7')}
@@ -246,7 +249,7 @@ void main(){ vec2 p=vec2(vUv.x,1.-vUv.y); gillE=0.; ctr=p; float h=H(p); vec2 cc
       const em = M.emis && !fins ? tex(M.emis) : whiteTex(); if (M.emis && !fins) own.push(em);
       const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: fins ? Math.min(.7, sh[2] + .15) : sh[2], metalness: fins || mode === 1 ? 0 : sh[1] * .6, side: THREE.DoubleSide, transparent: !!tr, depthWrite: !tr, alphaTest: fins && M.finSolid ? .35 : tr && fins ? .03 : 0, alphaToCoverage: !!(fins && M.finSolid), opacity: m.trans && !fins ? m.trans : 1, envMapIntensity: M.add ? 2 : 1.15 });
       const det = !fish && M.det && !(fins && M.add) ? M.det : [0, 0, 0, 1];
-      const uni = { uW: { value: new THREE.Vector4(...W) }, uX: { value: new THREE.Vector4(...X) }, uSSS: { value: C(M.sss || m.sss || '#000').multiplyScalar(.5) }, uSh: { value: new THREE.Vector4(sh[0], sh[1], sh[2], m.rings ? 6 : m.glow ? 1.5 : 0) }, uFlash: { value: M.flash || 0 }, uEm: { value: em }, uHasEm: { value: M.emis && !fins ? 1 : 0 }, uTA: { value: ta }, uTN: { value: tnm }, uMode: { value: mode }, uRay: { value: new THREE.Vector4(...(M.rays || [0, 0, 0, 0])) }, uDet: { value: new THREE.Vector4(...det) }, uFinA: { value: M.finSolid ? 1 : .5 }, uF0: { value: M.f0 || (fish ? .011 : model === 'CRUST' || model === 'CLAM' || model === 'SNAIL' ? .03 : model === 'JELLY' ? .035 : .016) } };
+      const uni = { uW: { value: new THREE.Vector4(...W) }, uX: { value: new THREE.Vector4(...X) }, uFl: { value: new THREE.Vector2(fish ? M.gx : 0, fish ? ({ betta: 1.7, paradise: 1.4 }[sp.id] || 1) : 0) }, uSSS: { value: C(M.sss || m.sss || '#000').multiplyScalar(.5) }, uSh: { value: new THREE.Vector4(sh[0], sh[1], sh[2], m.rings ? 6 : m.glow ? 1.5 : 0) }, uFlash: { value: M.flash || 0 }, uEm: { value: em }, uHasEm: { value: M.emis && !fins ? 1 : 0 }, uTA: { value: ta }, uTN: { value: tnm }, uMode: { value: mode }, uRay: { value: new THREE.Vector4(...(M.rays || [0, 0, 0, 0])) }, uDet: { value: new THREE.Vector4(...det) }, uFinA: { value: M.finSolid ? 1 : .5 }, uF0: { value: M.f0 || (fish ? .011 : model === 'CRUST' || model === 'CLAM' || model === 'SNAIL' ? .03 : model === 'JELLY' ? .035 : .016) } };
       patch(mat, { key: 'c' + model + (fins ? 'f' : ''), uniforms: uni, vert: { pars: ANIM_PARS, deform: HEAD + ANIM[model] }, frag: FRAG, caus: fins ? .5 : 1, f0: 1 });
       let dep = null; if (!tr) { dep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); dep.onBeforeCompile = s => { Object.assign(s.uniforms, U, uni); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uTime,uFlow;\n${ANIM_PARS}`).replace('#include <begin_vertex>', `vec3 dP=position,dN=vec3(0.,1.,0.);{${HEAD}${ANIM[model]}}\nvec3 transformed=dP;`); }; dep.customProgramCacheKey = () => 'd' + model; }
       return { geo, mat, dep, tr };

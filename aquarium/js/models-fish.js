@@ -204,7 +204,7 @@
       eye: ey && ey[1] < .8 ? [ey[0], ey[1] >= 0 || true ? Math.acos(clamp(ey[1], -1, 1)) / Math.PI : .5, ey[2] / (1 - tail), ey[2] / G] : [9, 9, .01, .01], jaw: jt, L: 1 - tail, G, skin: shk ? 2 : wart ? 3 : m.b === 'box' ? 4 : P.sc ? 1 : 0, big, grain: P.grain || (m.b === 'angler' ? 2.4 : 0), sil: shk || wart ? 0 : clamp(((m.sheen || [])[1] || 0) * 1.05 + (P.sc && P.sc.shine ? .18 : .05)),
     };
     const rn = c => c === 2 ? 17 : 14, cnt = f => f ? SPINY[f[4]] ? SPINY[f[4]][0] * 2 : f[4] === 'shark' ? 0 : Math.round(clamp((f[1] - f[0]) * 46, 7, 60)) : 12;
-    return { body: B.build(), fins: F.n ? F.build(false) : null, map: P.c, bake, emis: P._e ? P._e.c : null, finMap: finAtlas(m, lo, P), finSolid: (m.fin.a || .8) >= .9, rays: [cnt(m.d), cnt(m.a), m.c && (m.c[2] === 'shark' || m.c[2] === 'mola') ? 0 : rn(2), m.p && m.p[5] === 'shark' ? 0 : m.p && m.p[5] === 'lion' ? 13 : 14], model: 'FISH' };
+    return { body: B.build(), fins: F.n ? F.build(false) : null, map: P.c, bake, emis: P._e ? P._e.c : null, finMap: finAtlas(m, lo, P), finSolid: (m.fin.a || .8) >= .9, rays: [cnt(m.d), cnt(m.a), m.c && (m.c[2] === 'shark' || m.c[2] === 'mola') ? 0 : rn(2), m.p && m.p[5] === 'shark' ? 0 : m.p && m.p[5] === 'lion' ? 13 : 14], model: 'FISH', gx: X(gt) };
   };
 
   /* fin colour atlas: dorsal | anal | caudal | paired */

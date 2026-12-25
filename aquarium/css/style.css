@@ -32,7 +32,7 @@ claude-share{--claude-color:#e8f4ee;--claude-background:#ffffff1c;--claude-radiu
 
 #alerts{position:fixed;z-index:30;top:calc(66px + var(--st));left:50%;transform:translateX(-50%);display:grid;gap:8px;justify-items:center;width:min(440px,calc(100vw - 32px));pointer-events:none}
 .al{background:#07262ae8;border:1px solid var(--ln);border-radius:12px;padding:9px 14px;font-size:14px;display:flex;gap:10px;align-items:center;animation:pop .25s;pointer-events:auto}
-.al.warn{border-color:#8a6420}.al.bad{border-color:#8f3b32}.al button{color:var(--teal);font-weight:700;min-height:32px;padding:0 6px;white-space:nowrap}
+.al.warn{border-color:#8a6420}.al.bad{border-color:#8f3b32}.al button{color:var(--teal);font-weight:700;min-height:44px;margin:-7px -8px -7px 0;padding:0 10px;white-space:nowrap}
 @keyframes pop{from{opacity:0;transform:translateY(-8px)}}
 
 #hello{position:fixed;z-index:9;left:calc(28px + var(--sl));bottom:calc(112px + var(--sb));width:min(410px,calc(100vw - 32px));text-shadow:0 1px 14px #02181cb8}

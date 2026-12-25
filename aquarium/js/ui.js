@@ -73,7 +73,7 @@
   ui.saved = () => { ui.sub(); if (!$('lib').hidden) ui.libList(); };
   ui.newer = (id, m) => { if (G.eco && G.eco.id === id && m.updated > (G.eco.updated || 0) + 5000 && !m.deleted) ui.toast('这一缸在另一台设备上有更新的进度', '', ['载入', async () => { const e = await G.store.get(id); if (A.validEco(e)) G.open(e, { save: false }); }]); };
 
-  let tl = 0, tc = 0; ui.live = () => { const n = performance.now(); if (n - tl < 350) return; tl = n; ui.sub(); const T = G.sim.toasts; if (T.length) { const t = T.shift(); T.length = Math.min(T.length, 2); ui.toast(t.x, t.k === 'warn' ? 'warn' : ''); } if (n - tc > 900) { tc = n; ui.refresh(); } if (G.sel) ui.cardLive(); };
+  let tl = 0, tc = 0; ui.live = () => { const n = performance.now(); if (n - tl < 350) return; tl = n; ui.sub(); const T = G.sim.toasts; if (T.length) { const t = T.shift(); T.length = Math.min(T.length, 2); const see = t.D && t.D.on && !A.focus.on; if (!t.D || see) ui.toast(t.x, t.k === 'warn' ? 'warn' : '', see ? ['去看看', () => { if (!G.watch(t.D)) ui.toast('已经散开了'); }] : undefined); } if (n - tc > 900) { tc = n; ui.refresh(); } if (G.sel) ui.cardLive(); };
   ui.refresh = () => { if (!$('side').hidden && (sideTab === 'st' || sideTab === 'pop' || sideTab === 'log' && G.sim.logRev !== ui.lr || sideTab === 'hist' && G.eco.hist.last !== ui.hl)) ui.side(true); };
   ui.frame = () => { const t = $('tag'), a = G.hover && !G.hover.gone ? G.hover : null; if (!a) { t.hidden = true; return; } const [x, y, f] = G.screenOf(a); if (!f) { t.hidden = true; return; } if (ui.tg !== a || t.hidden || a.mode !== ui.tm) { ui.tg = a; ui.tm = a.mode; clear(t, a.name || a.sp.n, h('i', {}, A.STATE[a.mode] || '')); t.hidden = false; } t.style.left = clamp(x, 60, innerWidth - 60) + 'px'; t.style.top = Math.max(90, y) + 'px'; };
 

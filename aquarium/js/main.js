@@ -91,6 +91,8 @@
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('wheel', e => { e.preventDefault(); if (!G.sim) return; if (G.stage.on) return G.stage.zoomBy(Math.exp(-clamp(e.deltaY, -120, 120) * .0016)); const [nx, ny] = nd(e.clientX, e.clientY); G.world.zoomBy(Math.exp(-clamp(e.deltaY, -120, 120) * .0016), nx, ny); }, { passive: false });
   canvas.addEventListener('dblclick', e => { if (G.tool !== 'look' || !G.sim || G.stage.on || A.focus.on) return; G.home(); });
+  /* look in on a quarrel: keep both in frame until it is over, linger a moment, then step back */
+  G.watch = D => { if (!D || D.a.gone || D.b.gone) return false; G.sel = null; const c = G.world.cam; c.spin = 0; c.gzoom = 1; c.follow = () => { if (D.a.gone || D.b.gone || !D.on && G.sim.t - D.off > 2.5) return null; const a = D.a, b = D.b, d = Math.hypot(b.px - a.px, b.py - a.py, b.pz - a.pz), q = a.sp.hab === 'crawl' ? a.sp.len * a.g * .2 : 0; return { x: (a.px + b.px) / 2, y: (a.py + b.py) / 2 + q, z: (a.pz + b.pz) / 2, r: clamp(d * .34 + (a.sp.len * a.g + b.sp.len * b.g) * .2, .6, 3.4) }; }; return true; };
   G.follow = a => { G.sel = a; G.world.cam.gzoom = 1; G.world.cam.follow = () => a.gone ? null : { x: a.px, y: a.py + (a.sp.hab === 'crawl' || a.sp.hab === 'sess' ? a.sp.len * a.g * .2 : 0), z: a.pz, r: a.sp.len * a.g * .5 }; }; G.home = () => { G.sel = null; G.world.resetCam(); };
   const pointer = dt => {
     const w = G.world, ring = w.ring; ring.visible = false; canvas.style.cursor = G.tool === 'look' ? (G.hover ? 'pointer' : 'grab') : G.tool === 'scrape' ? 'cell' : 'crosshair'; if (!pq.on || pq.nx === undefined) { G.hover = null; return; } const r = w.ray(pq.nx, pq.ny);
