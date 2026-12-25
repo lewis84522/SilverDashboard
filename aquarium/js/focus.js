@@ -25,12 +25,12 @@
   /* ───────── the sheet ───────── */
   const body = () => {
     const sp = F.sp, a = F.a, b = A.BIO[sp.id], r = A.relations(sp), diet = sp.diet.map(d => A.DIET_N[d]).filter(Boolean).join('、');
-    const kv = [['水体', A.WATERS[sp.w]], ['水温', `${sp.t[0]}–${sp.t[1]} °C`], sp.ph && ['酸碱度', `pH ${sp.ph[0]}–${sp.ph[1]}`], ['成体', cmT(sp.cm)], ['寿命', `约 ${sp.yrs} 年`], ['水层', HAB[sp.hab]], sp.vol && ['建议水体', `${sp.vol} 升以上`]].filter(Boolean);
+    const kv = [['水体', A.WATERS[sp.w]], ['水温', `${sp.t[0]}–${sp.t[1]} °C`], sp.ph && ['酸碱度', `pH ${sp.ph[0]}–${sp.ph[1]}`], ['成体', cmT(sp.cm)], ['寿命', `约 ${sp.yrs} 年`], ...(sp.coral ? A.coralFacts(sp) : [['水层', HAB[sp.hab]]]), sp.vol && ['建议水体', `${sp.vol} 升以上`]].filter(Boolean);
     const more = F.extra;
     return [
-      h('div.fx-h', {}, h('h1', {}, a && a.name || sp.n), h('em', {}, (a && a.name ? sp.n + ' · ' : '') + (sp.l || '')), h('div.tags', {}, h('span.t' + sp.tier, {}, A.TIERS[sp.tier]), h('span', {}, A.CLS_N[sp.cls]), sp.night && h('span', {}, '夜行'), sp.school >= .7 && h('span', {}, '群游'), sp.toxic && h('span.t2', {}, '有毒'), sp.deep && h('span', {}, '深海'), sp.rare === 2 && h('span.rr', {}, '珍奇'))),
-      a && h('div.live', {}, h('p.mood', { id: 'cd-m' }), h('div.bars', { id: 'cd-b' }), h('div.acts', {}, h('button', { onclick: () => A.ui.nameIt(a) }, '取名'), h('button.danger', { onclick: () => { G.sim.net(a); G.touch(); F.close(); A.ui.refresh(); } }, '捞出这只'))),
-      more && h('div.acts', { style: 'margin-bottom:14px' }, h('button.pri', { onclick: () => { const f = more; F.close(); f(); } }, '选它')),
+      h('div.fx-h', {}, h('h1', {}, a && a.name || sp.n), h('em', {}, (a && a.name ? sp.n + ' · ' : '') + (sp.l || '')), h('div.tags', {}, sp.coral ? h('span', {}, A.CGRP[sp.grp][0]) : h('span.t' + sp.tier, {}, A.TIERS[sp.tier]), h('span', {}, A.CLS_N[sp.cls]), sp.open === 'night' && h('span', {}, '夜里开放'), sp.tox && h('span.t2', {}, '剧毒'), sp.coral && sp.agr > 2 && h('span.t1', {}, '会蜇邻居'), sp.night && h('span', {}, '夜行'), sp.school >= .7 && h('span', {}, '群游'), sp.toxic && h('span.t2', {}, '有毒'), sp.deep && h('span', {}, '深海'), (sp.rare === 2 || !!(sp.coral && sp.rare)) && h('span.rr', {}, '珍奇'))),
+      a && h('div.live', {}, h('p.mood', { id: 'cd-m' }), h('div.bars', { id: 'cd-b' }), h('div.acts', {}, h('button', { onclick: () => A.ui.nameIt(a) }, '取名'), sp.hab === 'sess' && h('button', { id: 'fx-mv', onclick: () => { F.close(); A.ui.place([a]); } }, '换个地方'), h('button.danger', { onclick: () => { G.sim.net(a); G.touch(); F.close(); A.ui.refresh(); } }, `捞出这${A.unit(sp)}`))),
+      more && h('div.acts', { style: 'margin-bottom:14px' }, h('button.pri', { onclick: () => { const f = more; F.close(); f(); } }, F.extraN || '选它')),
       h('p.intro', {}, b[1]),
       h('p.where', {}, b[0]),
       h('h3', {}, '特点'), h('ul.feat', {}, b[2].map(x => h('li', {}, x))),

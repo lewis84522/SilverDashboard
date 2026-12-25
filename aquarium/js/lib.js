@@ -116,7 +116,7 @@ window.AQ = window.AQ || {};
       for (let i = 0; i <= n; i++) { const t = pts[Math.min(n, i + 1)].clone().sub(pts[Math.max(0, i - 1)]).normalize(); T.push(t); if (!nrm) { nrm = Math.abs(t.y) > .9 ? V(1, 0, 0) : V(0, 1, 0); nrm = nrm.sub(t.clone().multiplyScalar(nrm.dot(t))).normalize(); } else nrm = nrm.clone().sub(t.clone().multiplyScalar(nrm.dot(t))).normalize(); N.push(nrm); }
       const cap = o.cap ? 1 : 0;
       this.grid(n + cap, seg, (u, v, i) => {
-        const e = i > n, ii = Math.min(i, n), t = ii / n, a = v * TAU, r = e ? 1e-4 : val(rad, t, a), B = T[ii].clone().cross(N[ii]), q = pts[ii], fl = o.flat || 1;
+        const e = i > n, ii = Math.min(i, n), t = ii / n, a = v * TAU, r = e ? 1e-4 : val(rad, t, a), B = T[ii].clone().cross(N[ii]), q = pts[ii], fl = o.flat ? val(o.flat, t) : 1;
         const c = Math.cos(a) * r, s2 = Math.sin(a) * r * fl;
         return { p: [q.x + N[ii].x * c + B.x * s2, q.y + N[ii].y * c + B.y * s2, q.z + N[ii].z * c + B.z * s2], uv: o.uv ? o.uv(t, v) : [t, v], col: val(o.col, t, a), k: o.k, u: o.u !== undefined ? val(o.u, t) : t, s: o.s, w: o.w, pv: o.pv, g: val(o.g, t) };
       }, { wrap: true, flip: true }); return this;

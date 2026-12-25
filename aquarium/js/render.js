@@ -106,6 +106,16 @@ if(k==6.){ float r0=(.5+.5*sin(ph-.8))*np; dP.xz*=1.-.2*r0*step(.2,length(dP.xz)
     SNAIL: `${SWAY('w')} if(k==1.){ dP.y+=u*(.02+act*.09)*sin(ph*1.2-dP.x*13.); dP.z*=1.+act*.3*u; }`,
     CLAM: `if(k==5.){ float c=.06*sin(ph*.2)+act*.8; dP.z*=1.-c*u; dP.y+=.02*act*u; }`,
     ANEM: `if(k==6.){ float q=u*u; dP.x+=(sin(ph*.35+sd*2.+u*1.5)+.6*uFlow*sin(ph*.2))*.055*q; dP.z+=cos(ph*.3+sd*3.+u*1.7)*.05*q; dP.xz*=1.-act*.55*u; dP.y-=act*.05*u; } dP*=1.-ex*.45;`,
+    /* living coral. ex: how far the polyps have withdrawn · am: hue of this colony · bd: 0 healthy … 1 bleached … 2 overgrown · act: sweeper tentacles */
+    CORAL: `
+float op=clamp(ex,0.,1.); vK.y=am; vExt=bd;
+if(k==5.){ vec3 o=dP-pv; dP=pv+o*(1.-op*w+.012*sin(ph*.3+sd)*(1.-op)); }
+if(k==6.){ vec3 o=dP-pv; float q=u*u,sp=step(.86,fract(sd*3.7))*act; o*=(1.-op*.84)*(1.+sp*1.5); float L=w*(1.-op*.8)*(1.+sp*.8);
+ o.x+=L*q*(.17*sin(ph*.35+sd+u*1.5)+.12*(.4+uFlow)*sin(ph*.21+pv.x*5.+u)); o.z+=L*q*(.16*cos(ph*.3+sd*1.3+u*1.7)+.05*uFlow*cos(ph*.19+pv.z*5.)); dP=pv+o; }
+if(k==7.||k==8.){ vec3 ax=vec3(cos(w)*cos(sd),sin(w),cos(w)*sin(sd)); float id=fract(sin(dot(pv,vec3(127.1,311.7,74.7)))*43758.5453); vec3 sw=vec3(sin(ph*.31+pv.x*7.+id*2.),.25*sin(ph*.27+id*6.),cos(ph*.28+pv.z*7.+id*2.))*uX.w*.2*(.5+.6*uFlow)*(1.-op);
+ if(k==8.) dP+=sw*u*u-ax*op*uX.w*.88*u;
+ else { vec3 o=dP-pv; float h=dot(o,ax); vec3 r=o-ax*h; float pl=uX.y>0.?pow(.5+.5*sin(ph*uX.y+id*6.283),1.6)*.82:0.,c=max(op,pl),l=length(r); r*=1.-c*(.86-.2*u); h+=l*c*.95+l*.1*sin(ph*.5+id*9.+u*2.)*(1.-c); dP=pv+(r+ax*h)*(1.-op*.8)+sw-ax*op*uX.w*.88; } }
+dP*=1.-op*uX.z; { float H=max(0.,dP.y); dP.x+=uX.x*H*H*(.45*sin(ph*.23+dP.y*1.4)+.4*uFlow*(.6+.5*sin(ph*.15))); dP.z+=uX.x*H*H*.35*cos(ph*.2+dP.y*1.7); }`,
     STAR: `if(k==6.){ vec2 tg=vec2(-sin(sd),cos(sd)); dP.xz+=tg*uX.x*.1*u*sin(ph*.5+w*1.8-u*4.); dP.y+=.016*u*(1.+sin(ph*.4+w*2.-u*3.)); }`,
     STALK: `
 float bu=(k==5.)?1.:u; dP.x+=(sin(ph*.22+dP.y*2.)*.05+uFlow*.03)*bu*bu+act*.22*bu*bu*bu; dP.z+=cos(ph*.19+dP.y*2.4)*.05*bu*bu;
@@ -175,6 +185,49 @@ if(abs(vK.x-11.)<.4){ totalEmissiveRadiance+=hue(vK.y*3.2-uTime*.55+vK.x)*pow(.5
  outgoingLight+=amb*rim*.08*(.15+uDay)*(1.-isEye*.6); if(isEye>.5){ vec3 hl=normalize((viewMatrix*vec4(.22,.9,.55,0.)).xyz+vec3(0.,.1,1.05)); outgoingLight+=vec3(1.6)*smoothstep(.985,.994,dot(normal,hl))*(.15+.85*uDay)+vec3(.10,.16,.2)*pow(saturate(normal.y*.7+.3),3.)*(.1+uDay); } outgoingLight*=mix(.55,1.,dAO); }`,
   };
 
+  /* coral skin: 6 porous walls dotted with corallites · 7 winding ridges with septa · 8 a honeycomb of cups */
+  const CFRAG = {
+    pars: `varying vec4 vK; varying vec3 vTint,vOb; varying float vGlow,vExt; uniform vec3 uSSS,uC2; uniform vec4 uSh,uDet,uPx; uniform float uF0; float dRough=0.,dAO=1.,dSil=0.,cGl=1.; vec3 dG=vec3(0.);
+vec3 hue(float h){ return .5+.5*cos(6.2831*(h+vec3(0.,.33,.67))); }
+vec3 hrot(vec3 c,float a){ const vec3 k=vec3(.57735); float s=sin(a),q=cos(a); return max(vec3(0.),c*q+cross(k,c)*s+k*dot(k,c)*(1.-q)); }
+${NOISE}${BUMP}
+/* integer hash: the sculptor in models-coral.js folds the very same cells into real relief */
+vec3 cW=vec3(0.),cU=vec3(0.);
+uvec3 pcg(uvec3 v){ v=v*1664525u+1013904223u; v.x+=v.y*v.z; v.y+=v.z*v.x; v.z+=v.x*v.y; v^=v>>16u; v.x+=v.y*v.z; v.y+=v.z*v.x; v.z+=v.x*v.y; return v; }
+vec3 sd3(ivec3 i){ return vec3(pcg(uvec3(i+4096))&0xffffu)/65535.; }
+float sed(vec3 p){ ivec3 I=ivec3(floor(p)); vec3 f=fract(p),ra=vec3(9.); float d1=99.; for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){ ivec3 g=ivec3(x,y,z); vec3 r=vec3(g)+sd3(I+g)-f; float d=dot(r,r); if(d<d1){ d1=d; ra=r; } } d1=sqrt(d1); cG=-ra/max(d1,1e-3); return d1; }
+/* waves of one length from all sides: their zero lines wind over the dome like the ridges of a brain coral. x: value, yzw: slope */
+const vec4 WV[13]=vec4[13](vec4(0.9993,0.0385,0.,0.),vec4(-0.7324,0.1154,0.671,2.683),vec4(0.0858,0.1923,-0.9776,2.909),vec4(0.586,0.2692,0.7643,0.678),vec4(-0.9238,0.3462,-0.1634,2.273),vec4(0.7645,0.4231,-0.4863,1.411),vec4(-0.2248,0.5,0.8363,4.375),vec4(-0.3765,0.5769,-0.7249,4.882),vec4(0.7107,0.6538,0.2596,2.932),vec4(-0.631,0.7308,0.2605,4.808),vec4(0.2499,0.8077,-0.534,4.227),vec4(0.1396,0.8846,0.4449,1.189),vec4(-0.2376,0.9615,-0.1377,1.977));
+vec4 lab(vec3 p){ vec4 r=vec4(0.); for(int i=0;i<13;i++){ float a=dot(WV[i].xyz,p)+WV[i].w; r+=vec4(cos(a),-sin(a)*WV[i].xyz); } return r; }
+/* x: distance to the polyp, y: to the nearest wall */
+vec2 vor(vec3 p){ ivec3 I=ivec3(floor(p)),ca=ivec3(0); vec3 f=fract(p),ra=vec3(9.); float d1=99.,w=9.;
+ for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){ ivec3 g=ivec3(x,y,z); vec3 h=sd3(I+g),r=vec3(g)+h-f; float d=dot(r,r); if(d<d1){ d1=d; ra=r; ca=g; } }
+ for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){ ivec3 g=ca+ivec3(x,y,z); vec3 h=sd3(I+g),r=vec3(g)+h-f,q=r-ra; float l=length(q); if(l>.01){ float e=dot(.5*(ra+r),q/l); if(e<w){ w=e; cW=q/l; } } }
+ d1=sqrt(d1); cG=-ra/max(d1,1e-3); return vec2(d1,w); }`,
+    map: `float isEye=0.; bool skl=vK.z>-1.5; vec3 cA=diffuseColor.rgb; float bl=clamp(vExt,0.,1.),dd=clamp(vExt-1.,0.,1.),shd=1.;
+cA*=vTint; vec3 cB=uC2;
+if(skl){ vec3 q=vOb*uDet.y; float fw=length(fwidth(q));
+ if(uDet.x<6.5){ vec2 c=vec2(sed(q),0.); float v=1.-smoothstep(.4,1.2,fw),pit=smoothstep(.27,.1,c.x)*v,rg=smoothstep(.2,.32,c.x)*smoothstep(.56,.38,c.x)*v; vec4 md=n3d(q*2.7),xd=n3d(q*7.3); float v2=1.-smoothstep(.12,.42,fw),v3=1.-smoothstep(.05,.17,fw);
+  dG=cG*(smoothstep(.12,.24,c.x)*smoothstep(.36,.28,c.x)*2.2-smoothstep(.38,.46,c.x)*smoothstep(.62,.5,c.x)*1.3)*v+md.yzw*.55*v2+xd.yzw*1.1*v3; shd=1.+uDet.w*((md.x-.5)*.35*v2+(xd.x-.5)*.35*v3+rg*.28-pit*.3)+.1*(fb(q*.14)-.5); cA=mix(cA,cB,pit*.8*uDet.w); dAO=1.-pit*.35; cGl=1.+pit*.8; dRough=(md.x-.5)*.2; }
+ else { vec3 no=normalize(cross(dFdx(vOb),dFdy(vOb)));
+  if(uDet.x<7.5){ vec4 lb=lab(q); float gl=max(length(lb.yzw),1.1); cW=-lb.yzw/gl*sign(lb.x); vec2 c=vec2(sed(q*.42)/.42,abs(lb.x)/gl); float ww=uPx.w,fv=1.-smoothstep(.8,2.4,fw),wl=1.-smoothstep(ww*.35,ww,c.y),gr=(1.-smoothstep(.05,.26,c.y))*uPx.z; vec3 t=normalize(cross(no,cW)+1e-4); float s=dot(cG*c.x,t)*uPx.y,sv=(1.-smoothstep(.6,1.9,fwidth(s)))*fv,ln=(.5+.5*cos(s))*sv,sl=smoothstep(ww*.15,ww*.5,c.y)*smoothstep(ww*1.3,ww*.75,c.y); vec4 xd=n3d(q*9.);
+   dG=cW*(sl*1.3-smoothstep(.0,.08,c.y)*smoothstep(.3,.16,c.y)*1.3*uPx.z)*fv-t*sin(s)*1.5*sv*smoothstep(ww*1.7,ww*.8,c.y)+xd.yzw*.35*(1.-smoothstep(.05,.16,fw)); cA=mix(cB,cA,mix(.55,wl,fv)); cA=mix(cA,cA*1.25+.03,smoothstep(ww*.7,ww*.2,c.y)*fv*(1.-gr)*.7); cA=mix(cA,cA*.68,gr*fv);
+   shd=1.+uDet.w*((ln-.45*sv)*.85*smoothstep(ww*1.8,ww*.9,c.y)+(xd.x-.5)*.2); dAO=1.-.45*(1.-wl)*fv; cGl=mix(2.1,1.,wl); }
+  else { vec2 c=vor(q); vec3 g1=cG; float e=c.y,v=1.-smoothstep(.35,1.1,fw); vec3 uu=normalize(cross(no,vec3(.31,.91,.27))),ww=cross(no,uu); float an=atan(dot(g1,ww),dot(g1,uu)),sv=(1.-smoothstep(.5,1.7,fwidth(an*uPx.y)))*smoothstep(.06,.16,c.x)*v,ln=(.5+.5*cos(an*uPx.y))*sv; vec4 xd=n3d(q*9.); vec3 ta=cross(no,g1);
+   { float wl=1.-smoothstep(.03,uPx.w,e),mo=smoothstep(.2,.07,c.x)*v; dG=cW*smoothstep(uPx.w*1.2,.04,e)*2.6*v*smoothstep(.0,.05,e)-g1*mo*1.1-ta*sin(an*uPx.y)*.85*sv; cA=mix(cB,cA,mix(.5,wl,v)); cA=mix(cA,cA*1.3+.03,smoothstep(.09,.02,e)*v*uPx.z); cA=mix(cA,cB*.5,mo*.7); shd=1.+uDet.w*(ln-.45*sv)*.6; dAO=1.-.42*(1.-wl)*v*smoothstep(.5,.1,c.x); cGl=1.+(1.-wl)*1.4; }
+   dG+=xd.yzw*.35*(1.-smoothstep(.05,.16,fw)); shd+=(xd.x-.5)*.16; } }
+ dG*=uDet.y*uDet.z*(1.-smoothstep(.6,1.8,fw)); }
+else { vec3 q=vOb*46.; float fw=length(fwidth(q)); vec4 a=n3d(q),b=n3d(q*3.3); float v=1.-smoothstep(.3,1.,fw); shd=1.+((a.x-.5)*.26+(b.x-.5)*.2)*v; dG=(a.yzw*.1+b.yzw*.12)*46.*v; }
+diffuseColor.rgb=cA*shd;`,
+    /* painted colour is in by now: turn the hue of this colony, then
+       bleached tissue goes clear and the white bone shines through; a dead one is soon furred with algae */
+    color: `{ vec3 cC=diffuseColor.rgb; if(abs(vK.y)>.001){ cC=hrot(cC,vK.y); float mx=max(cC.r,max(cC.g,cC.b)),sa=(mx-min(cC.r,min(cC.g,cC.b)))/max(mx,1e-3); cC=(mx-(mx-cC)*min(1.,.84/max(sa,1e-3)))*mix(1.,.8,smoothstep(.6,1.,sa)); } float w0=fb(vOb*5.+2.),loc=bl>0.?smoothstep(w0*.75,w0*.75+.35,bl*1.12):0.; vec3 wh=vec3(.86,.83,.77)*(skl?1.:.96); cC=mix(cC,wh*shd*dAO,loc*(skl?.95:.86)); if(dd>0.){ float t0=fb(vOb*7.+9.),k0=smoothstep(t0*.8,t0*.8+.25,dd*1.1); cC=mix(cC,mix(vec3(.2,.21,.09),vec3(.33,.2,.13),fb(vOb*17.))*(.6+.8*n3(vOb*90.)),k0*.92); } cGl*=1.-loc; diffuseColor.rgb=cC; }`,
+    rough: `roughnessFactor=clamp(roughnessFactor*(skl?1.:.62)+dRough+dd*.2,.12,1.);`,
+    normal: `normal=bumpG(normal,dG,vOb,.02);`,
+    emis: `totalEmissiveRadiance+=diffuseColor.rgb*vGlow*(uGlow*.85+.14)*cGl; totalEmissiveRadiance+=diffuseColor.rgb*(skl?.045:.11)*(1.-.5*bl)*uDay*depthDim(vWP.y);`,
+    end: FRAG.end,
+  };
+
   /* ───────── skin baker: painted albedo → scales, gill plate, lateral line, nostrils, pores as albedo + normal/rough/AO ───────── */
   const BAKE = `varying vec2 vUv; uniform sampler2D t; uniform vec4 uS,uE; uniform vec3 uSC,uSh; uniform vec4 uP; uniform vec2 uM; uniform float uShA,uSkin,uSl,uOut,uGr;
 float h2(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -241,7 +294,7 @@ void main(){ vec2 p=vec2(vUv.x,1.-vUv.y); gillE=0.; ctr=p; float h=H(p); vec2 cc
     const lo = !!A.paintLo, key = sp.id + (lo ? '|lo' : A.paintUltra ? '|ul' : ''); if (cache[key]) return cache[key];
     const M = A.buildModel(sp, lo), m = sp.m, sh = m.sheen || [M.sheen || 0, 0, M.rough || .4], model = M.model, fish = model === 'FISH';
     const W = m.wave || [5.2, .02, .02, .12];
-    const X = fish ? [sp.gape > .6 ? .75 : .5, m.b === 'puffer' ? 1.15 : m.b === 'gulper' ? 1.6 : 0, sp.act === 'jaw' ? .1 : 0, m.flapV ? .1 : 0] : model === 'CRUST' ? [sp.act === 'punch' || sp.act === 'spear' ? .55 : .8, sp.act === 'punch' ? 2 : sp.act === 'spear' ? 2.6 : 1, 0, 0] : model === 'STAR' ? [M.snake || .2, 0, 0, 0] : model === 'RAY' ? [M.wide || 0, 0, 0, 0] : [0, 0, 0, 0];
+    const X = fish ? [sp.gape > .6 ? .75 : .5, m.b === 'puffer' ? 1.15 : m.b === 'gulper' ? 1.6 : 0, sp.act === 'jaw' ? .1 : 0, m.flapV ? .1 : 0] : model === 'CRUST' ? [sp.act === 'punch' || sp.act === 'spear' ? .55 : .8, sp.act === 'punch' ? 2 : sp.act === 'spear' ? 2.6 : 1, 0, 0] : model === 'STAR' ? [M.snake || .2, 0, 0, 0] : model === 'CORAL' ? M.X : model === 'RAY' ? [M.wide || 0, 0, 0, 0] : [0, 0, 0, 0];
     const own = [], mk = (geo, fins) => {
       const canvas = fins ? M.finMap : M.map, tr = fins && !(M.finSolid) || !!m.trans && !fins || (M.add && fins); let ta = whiteTex(), tnm = whiteTex(), mode = 0;
       if (canvas && !fins && M.bake) { const hi = A.engine.q.hi, rts = A.bakeSkin(canvas, M.bake, A.paintUltra && hi ? 4096 : lo ? 512 : hi ? 2048 : 1024); own.push(...rts); ta = rts[0].texture; tnm = rts[1].texture; mode = 1; }
@@ -250,7 +303,8 @@ void main(){ vec2 p=vec2(vUv.x,1.-vUv.y); gillE=0.; ctr=p; float h=H(p); vec2 cc
       const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: fins ? Math.min(.7, sh[2] + .15) : sh[2], metalness: fins || mode === 1 ? 0 : sh[1] * .6, side: THREE.DoubleSide, transparent: !!tr, depthWrite: !tr, alphaTest: fins && M.finSolid ? .35 : tr && fins ? .03 : 0, alphaToCoverage: !!(fins && M.finSolid), opacity: m.trans && !fins ? m.trans : 1, envMapIntensity: M.add ? 2 : 1.15 });
       const det = !fish && M.det && !(fins && M.add) ? M.det : [0, 0, 0, 1];
       const uni = { uW: { value: new THREE.Vector4(...W) }, uX: { value: new THREE.Vector4(...X) }, uFl: { value: new THREE.Vector2(fish ? M.gx : 0, fish ? ({ betta: 1.7, paradise: 1.4 }[sp.id] || 1) : 0) }, uSSS: { value: C(M.sss || m.sss || '#000').multiplyScalar(.5) }, uSh: { value: new THREE.Vector4(sh[0], sh[1], sh[2], m.rings ? 6 : m.glow ? 1.5 : 0) }, uFlash: { value: M.flash || 0 }, uEm: { value: em }, uHasEm: { value: M.emis && !fins ? 1 : 0 }, uTA: { value: ta }, uTN: { value: tnm }, uMode: { value: mode }, uRay: { value: new THREE.Vector4(...(M.rays || [0, 0, 0, 0])) }, uDet: { value: new THREE.Vector4(...det) }, uFinA: { value: M.finSolid ? 1 : .5 }, uF0: { value: M.f0 || (fish ? .011 : model === 'CRUST' || model === 'CLAM' || model === 'SNAIL' ? .03 : model === 'JELLY' ? .035 : .016) } };
-      patch(mat, { key: 'c' + model + (fins ? 'f' : ''), uniforms: uni, vert: { pars: ANIM_PARS, deform: HEAD + ANIM[model] }, frag: FRAG, caus: fins ? .5 : 1, f0: 1 });
+      if (model === 'CORAL') { uni.uC2 = { value: C(M.c2) }; uni.uPx = { value: new THREE.Vector4(...M.px) }; }
+      patch(mat, { key: 'c' + model + (fins ? 'f' : ''), uniforms: uni, vert: { pars: ANIM_PARS, deform: HEAD + ANIM[model] }, frag: model === 'CORAL' ? CFRAG : FRAG, caus: fins ? .5 : 1, f0: 1 });
       let dep = null; if (!tr) { dep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); dep.onBeforeCompile = s => { Object.assign(s.uniforms, U, uni); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uTime,uFlow;\n${ANIM_PARS}`).replace('#include <begin_vertex>', `vec3 dP=position,dN=vec3(0.,1.,0.);{${HEAD}${ANIM[model]}}\nvec3 transformed=dP;`); }; dep.customProgramCacheKey = () => 'd' + model; }
       return { geo, mat, dep, tr };
     };
@@ -352,10 +406,10 @@ void main(){ vec2 q=vUv-.5; float r2=dot(q,q); vec2 ca=q*r2*.006; vec3 c=vec3(te
       this.pc.aspect = w / h; this.pc.updateProjectionMatrix(); if (this.pt.width !== w * 2 || this.pt.height !== h * 2) { this.pt.setSize(w * 2, h * 2); this.pt2.setSize(w * 2, h * 2); }
       this.ps.environment = this.scene.environment; const keep = {}, set = (k, v) => { keep[k] = U[k].value; U[k].value = v; };
       set('uFog', 0); set('uMurk', 0); set('uAbs', new THREE.Vector3()); set('uCauStr', 0); set('uGlow', .9); set('uDay', 1); set('uLevel', 99); set('uOccOn', 0);
-      A.paintLo = !A.portraitHi; const pool = new Pool(sp, 1, this.ps); A.paintLo = false; const mt = new THREE.Matrix4(), md = pool.model, up = ['CRUST', 'OCTO', 'SNAIL', 'CLAM', 'ANEM', 'STAR', 'STALK'].includes(md) || sp.id === 'urchin';
+      A.paintLo = !A.portraitHi; const pool = new Pool(sp, 1, this.ps); A.paintLo = false; const mt = new THREE.Matrix4(), md = pool.model, up = ['CRUST', 'OCTO', 'SNAIL', 'CLAM', 'ANEM', 'CORAL', 'STAR', 'STALK'].includes(md) || sp.id === 'urchin';
       const box = new THREE.Box3(); pool.meshes.forEach(q => { q.geometry.computeBoundingBox(); box.union(q.geometry.boundingBox); }); if (md === 'JELLY') box.min.y = Math.max(box.min.y, -1.15);
       const yaw = md === 'STAR' ? .3 : md === 'RAY' ? .9 : md === 'TURTLE' ? .55 : up ? .5 : md === 'FISH' ? .28 : .5, el = md === 'STAR' ? 1.05 : md === 'RAY' ? .75 : up ? .38 : sp.id === 'moon' ? .5 : md === 'TURTLE' || md === 'DUMBO' ? .45 : .08;
-      const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()); mt.makeRotationY(-yaw); pool.write(0, mt, 1.2, .35, 0, md === 'FISH' && sp.tier > 1 ? .45 : 0, 1, 1, 1, md === 'STALK' ? 1 : 0); pool.count = 1; pool.flush();
+      const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()); mt.makeRotationY(-yaw); pool.write(0, mt, 1.2, md === 'CORAL' ? 0 : .35, 0, md === 'FISH' && sp.tier > 1 ? .45 : 0, 1, 1, 1, md === 'STALK' ? 1 : 0); pool.count = 1; pool.flush();
       const cw = c.clone().applyMatrix4(mt), wd = Math.hypot(s.x * Math.cos(yaw), s.z * Math.sin(yaw)) + s.z * .1, ht = s.y * Math.cos(el) + (s.z * .8 + s.x * .3) * Math.sin(el), dist = Math.max(ht / 2 / Math.tan(.2094), wd / 2 / Math.tan(.2094) / (w / h)) * 1.12 + s.z * .4;
       this.pc.position.set(cw.x, cw.y + Math.sin(el) * dist, cw.z + Math.cos(el) * dist); this.pc.lookAt(cw); const r = this.r, cc = new THREE.Color(); r.getClearColor(cc); r.setClearColor('#000', 0); r.setRenderTarget(this.pt); r.clear(); r.shadowMap.needsUpdate = true; r.render(this.ps, this.pc); this.mTone.uniforms.t.value = this.pt.texture; this.pass(this.mTone, this.pt2);
       const W = w * 2, H = h * 2, px = new Uint8Array(W * H * 4); r.readRenderTargetPixels(this.pt2, 0, 0, W, H, px); r.setRenderTarget(null); r.setClearColor(cc, 1); pool.dispose(); A.disposeSpecies(sp.id + (A.portraitHi ? '' : '|lo')); for (const k in keep) U[k].value = keep[k];

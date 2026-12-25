@@ -102,7 +102,7 @@
   const zone = s => s.hab === 'swim' || s.hab === 'hover' || s.hab === 'drift' || s.hab === 'float' ? (s.z && Array.isArray(s.z) ? ((s.z[0] + s.z[1]) / 2 > .7 ? 'top' : 'mid') : 'mid') : 'low';
   const ZN = { top: '水面', mid: '中层', low: '缸底' };
   const home = (a, b) => { let r = null; for (const [n, s] of HOMES) if (s.has(a.id) && s.has(b.id)) { r = n; break; } return r; };
-  A.clash = (a, b) => { // is b a problem for a? returns {k, t} or null; k: prey (b eats a) · hunt (a eats b) · mix
+  A.clash = (a, b) => { if (a.coral || b.coral) { const c = A.coralClash(a, b); if (c) return c; } // is b a problem for a? returns {k, t} or null; k: prey (b eats a) · hunt (a eats b) · mix
     const x = BAD.find(r => r[0] === a.id && r[1] === b.id), y = BAD.find(r => r[1] === a.id && r[0] === b.id && r[0] !== r[1]);
     if (a !== b && !A.friends(a, b)) { if (eats(b, a)) return { k: 'prey', t: x ? x[2] : y ? y[3] : verb(b, a, false) }; if (eats(a, b)) return { k: 'hunt', t: x ? x[2] : y ? y[3] : verb(a, b, true) }; }
     if (x || y) return { k: 'mix', t: x ? x[2] : y[3] };
@@ -114,18 +114,19 @@
   const cache = {};
   A.short = sp => sp.n.split('（')[0];
   A.relations = sp => {
-    if (cache[sp.id]) return cache[sp.id]; const good = [], prey = [], hunt = [], mix = [], L = A.SPECIES_LIST, used = new Set([sp.id]);
+    if (cache[sp.id]) return cache[sp.id]; if (sp.coral) return cache[sp.id] = A.coralRelations(sp); const good = [], prey = [], hunt = [], mix = [], L = A.SPECIES_LIST, used = new Set([sp.id]);
     for (const q of L) {
-      if (q === sp) continue; const c = A.clash(sp, q), o = ov(sp, q), same = q.w === sp.w, hm = home(sp, q);
+      if (q === sp || q.coral && !q.hunt) continue; const c = A.clash(sp, q), o = ov(sp, q), same = q.w === sp.w, hm = home(sp, q);
       if (c) { if (c.k === 'mix') { mix.push({ sp: q, t: c.t, v: 9 }); used.add(q.id); continue; } if (!same || o < 1) continue; const sz = q.len / sp.len;
         const v = (hm ? 4 : 0) + Math.min(3, o * .5) + (BAD.some(r => (r[0] === sp.id && r[1] === q.id) || (r[1] === sp.id && r[0] === q.id)) ? 8 : 0) + (c.k === 'prey' ? q.tier * 1.4 + (STAR.has(q.id) ? 3 : 0) : (3 - q.tier) * .8 + (sz > .15 ? 1.5 : 0) + (['clown', 'neon', 'cherry', 'chromis', 'cleaner', 'hermit', 'guppy', 'lanternfish'].includes(q.id) ? 2.5 : 0)); (c.k === 'prey' ? prey : hunt).push({ sp: q, t: c.t, v }); used.add(q.id); }
     }
     for (const r of GOOD) { const i = r[0] === sp.id ? 1 : r[1] === sp.id ? 0 : -1; if (i < 0) continue; const q = A.SP[r[i]]; if (q && !used.has(q.id)) { good.push({ sp: q, t: r[i === 1 ? 2 : 3], v: 20 }); used.add(q.id); } }
-    for (const q of L) { if (used.has(q.id) || q.w !== sp.w) continue; const o = ov(sp, q), hm = home(sp, q); if (o < 2 && !(hm && o >= 1)) continue; if (SOLO.has(q.id) || SOLO.has(sp.id) || risky(q, sp) || risky(sp, q)) continue; if ((q.cls === 'jelly') !== (sp.cls === 'jelly')) continue; if (!hm && (!!q.deep !== !!sp.deep || q.cls === 'cnid' && sp.tier > 1)) continue; if (FRAIL.has(sp.id) && q.tier || FRAIL.has(q.id) && sp.tier) continue; if (A.friends(sp, q) && (sp.clean || q.clean)) { if (!hm && !(q.tier > 1 || sp.tier > 1)) continue; good.push({ sp: q, t: q.clean ? '会替它清理寄生虫' : '会来找它清理，不会吃它', v: 6 }); continue; }
+    for (const q of L) { if (used.has(q.id) || q.w !== sp.w || q.coral) continue; const o = ov(sp, q), hm = home(sp, q); if (o < 2 && !(hm && o >= 1)) continue; if (SOLO.has(q.id) || SOLO.has(sp.id) || risky(q, sp) || risky(sp, q)) continue; if ((q.cls === 'jelly') !== (sp.cls === 'jelly')) continue; if (!hm && (!!q.deep !== !!sp.deep || q.cls === 'cnid' && sp.tier > 1)) continue; if (FRAIL.has(sp.id) && q.tier || FRAIL.has(q.id) && sp.tier) continue; if (A.friends(sp, q) && (sp.clean || q.clean)) { if (!hm && !(q.tier > 1 || sp.tier > 1)) continue; good.push({ sp: q, t: q.clean ? '会替它清理寄生虫' : '会来找它清理，不会吃它', v: 6 }); continue; }
       if (q.kin >= .7 && sp.kin >= .7 && q.cls === sp.cls && Math.abs(q.cm / sp.cm - 1) < .4) continue; if (q.toxic === 2 || sp.toxic === 2) { if (q.toxic === 2) continue; } if (q.act === 'shock' || sp.act === 'shock') continue; if (Math.abs(q.tier - sp.tier) > 1) continue;
       const a = zone(sp), b = zone(q), r = q.cm / sp.cm; let v = (hm ? 7 : 0) + (a !== b ? 2 : 0) + Math.min(3, o * .3) - Math.abs(q.tier - sp.tier) * 1.2 - (r > 6 || r < .16 ? 2 : 0) - (q.rare === 2 && sp.rare !== 2 ? .8 : 0) - Math.abs(q.ph && sp.ph ? (q.ph[0] + q.ph[1]) / 2 - (sp.ph[0] + sp.ph[1]) / 2 : 0) * 1.5 - (q.id === 'nudi' ? 5 : q.id === 'feather' ? 3 : 0); if (v < 1.5) continue;
       const mob = q.hab !== 'sess' && b === 'low' && q.id !== 'nudi', alg = mob && A.eats(q, 'algae') && q.tier === 0 && q.id !== 'zebrapleco', det = mob && !alg && A.eats(q, 'detritus') && q.tier < 2 && q.id !== 'zebrapleco', t = alg ? '会帮忙清理藻类' : det ? '会收拾沉底的残饵' : q.school >= .7 && sp.school < .7 && sp.tier < 2 && sp.cls === 'fish' ? '成群游动，能让它安心' : sp.tier > 1 ? (q.len < sp.len * .8 ? '不在它的菜单上，互不理会' : a !== b ? `待在${ZN[b]}，体型也够大` : '体型和脾气相当，谁也吞不下谁') : q.id === 'zebrapleco' ? '贴着石缝过日子，不打扰谁' : a !== b ? `只在${ZN[b]}活动，不抢地盘` : hm === '深海' ? '同样要冷和暗，性子也慢' : hm ? `同属${hm}，水温水质合得来` : '性情温和，水温也合适';
       good.push({ sp: q, t, v: v + (alg || det ? .7 : 0) + ((q.cm * 7 + sp.cm * 3) % 5) * .12 }); }
+    { const c = A.coralBonds(sp); for (const x of c.g) good.push(x); for (const x of c.m) mix.push(x); }
     const s = L => L.sort((x, y) => y.v - x.v); s(good); { const strong = good.filter(x => x.v >= 3.5); if (strong.length >= 3) good.length = strong.length; } s(prey); s(hunt); s(mix);
     /* a varied list reads better than three of a kind */
     const vary = (L, n) => { const out = [], seen = {}; for (const x of L) { const k = x.sp.cls + zone(x.sp); if (x.v < 15 && (seen[k] || 0) >= 2) continue; seen[k] = (seen[k] || 0) + 1; out.push(x); if (out.length >= n) return out; } for (const x of L) if (out.length < n && !out.includes(x)) out.push(x); return out; };
