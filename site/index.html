@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>全球流动性剖面</title>
-<meta name="claude:search" content="中文流动性仪表盘：把全球与美国、欧元区、日本、中国、英国的流动性拆成六层，从央行资产、美元管道、美元汇率、广义货币、非银现金到资金价格与风险偏好。首屏是 2020 年以来逐月的松紧条纹图，往下逐层讲机制与读数，可拖动滑块模拟准备金变化，核对三条传导链的阈值，并在台账里查每个指标的日期、来源与是否过期。">
+<meta name="claude:search" content="中文流动性仪表盘：把全球与美国、欧元区、日本、中国、英国的流动性拆成六层，从央行资产、美元管道、美元汇率、广义货币、非银现金到资金价格与风险偏好。首屏是 2020 年以来逐月的松紧条纹图，拖动放大镜看任一个月的各项指标，关掉则只看现在；往下逐层讲机制与读数，可拖动滑块模拟准备金变化，核对三条传导链的阈值，并在台账里查每个指标的日期、来源与是否过期。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap">
 <style>
@@ -18,7 +18,7 @@ h1,h2,h3{font-family:"Noto Serif SC","Songti SC",STSong,serif;font-weight:700;li
 h2{font-size:clamp(27px,3.4vw,40px)}h3{font-size:clamp(24px,2.7vw,33px)}
 p{margin:0;max-width:38em;text-wrap:pretty}
 a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
-button,input{font:inherit;color:inherit}
+button,input{font:inherit;color:inherit}[hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--loose);outline-offset:3px}
 .b{--bg:var(--paper);--ink:var(--ink0);--mut:var(--mut0);--line:var(--line0);--tight:var(--tight0);--loose:var(--loose0);--mid:var(--mid0);
  --c1:light-dark(#0b6e99,#3aa6cf);--c2:light-dark(#9a6a00,#b98a1e);--c3:light-dark(#8a4fc2,#a77fe6);--dk:0;
@@ -59,6 +59,8 @@ h1{font-size:clamp(32px,4.5vw,52px);line-height:1.16}
 .lens i b{font-size:17px;font-weight:600}.lens div:last-child{height:28px;margin:0}.lens div:last-child i{font-size:13px;color:#a5c3c9}.lens div:last-child i.on{background:#eef7f7;color:#04171e;font-weight:600}
 #plot:has(#s-month:focus-visible) .lens{outline:3px solid var(--loose);outline-offset:4px}
 .then{padding-top:14px}
+#lens-b{min-height:44px;margin-block:-4px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:none;color:var(--ink);font-size:15px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}#lens-b:hover{border-color:var(--ink)}
+.core.off svg{cursor:default}.off .thh h2{min-width:0;flex:none;text-align:start}.off .thh p{margin-inline-start:14px}
 .thh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:44px}
 .thh h2{font-size:clamp(24px,2.4vw,30px);min-width:6.6em;text-align:center}
 .thh button{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:none;cursor:pointer;display:grid;place-items:center}.thh button:hover:not(:disabled){border-color:var(--ink)}.thh button:disabled{opacity:.35;cursor:default}
@@ -184,7 +186,7 @@ code{font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
 }
 @media(max-width:640px){
  .core .r,.axis{grid-template-columns:86px minmax(0,1fr) 74px}.core .n{padding-inline-start:16px;font-size:14px}.core .now{padding-inline:8px 4px;font-size:13px;gap:4px;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.1}.core .now b{font-size:16px}
- #plot{--rh:38px}.axis p{padding-inline-start:8px}.axis .ev .x{display:none}.thg{grid-template-columns:repeat(2,minmax(0,1fr))}.thh p{flex-basis:100%;margin:2px 0 0}.thh h2{flex:1}.lens i{font-size:12px;gap:3px}.lens i b{font-size:14px}
+ #plot{--rh:38px}.axis p{padding-inline-start:8px}.axis .ev .x{display:none}.thg{grid-template-columns:repeat(2,minmax(0,1fr))}.thh p,.off .thh p{flex-basis:100%;margin:2px 0 0}.thh h2{flex:1}.lens i{font-size:12px;gap:3px}.lens i b{font-size:14px}
  .dials{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px}
  .tri{grid-template-columns:minmax(0,1fr);gap:12px}.bars div{grid-template-columns:minmax(0,1fr);gap:2px}
  .multi.k{--n:2!important}.multi.p{--n:3!important}
@@ -203,7 +205,7 @@ code{font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
  <div class="core" id="core"></div>
  <div class="axis rul"><div></div><div class="mid" id="yr"></div><div><p>现在</p></div></div>
  <div class="lens" id="lens" aria-hidden="true"></div></div>
- <div class="w"><div class="key"><span>每行一层，每格一个月<span class="ramp" id="ramp"></span></span><span>拖动放大镜，看任一个月的各项指标</span><span id="cut"></span></div>
+ <div class="w"><div class="key"><span>每行一层，每格一个月<span class="ramp" id="ramp"></span></span><span id="cut"></span><button type="button" id="lens-b" aria-controls="then"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="7.5" cy="7.5" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m11.3 11.3 4.7 4.7" stroke="currentColor" stroke-width="1.8"/></svg><span id="lens-t">关闭放大镜</span></button><span id="lens-h">拖动它，看任一个月的各项指标</span></div>
  <section class="then" id="then" aria-label="所选月份的各项指标"></section>
  <div class="dials" id="dials"></div>
  <details class="d" id="hd"><summary>看逐月分数</summary></details></div>
@@ -312,7 +314,7 @@ function tables(){const h=$('hd');h.addEventListener('toggle',()=>{if(!h.open||h
  const w=document.createElement('div');w.className='scroll';w.innerHTML=`<table><tr><th>月份</th>${c.o.s.map(s=>`<th>${esc(s.n||'数值')}</th>`).join('')}</tr>${xs.map(t=>`<tr><td>${c.lab.get(t).slice(0,7)}</td>${c.o.s.map(s=>`<td>${s.m.has(t)?esc(c.o.f(s.m.get(t))):''}</td>`).join('')}</tr>`).join('')}</table>`;d.append(w)}))}
 
 // ---------- page
-let D,S={assets:null,tga:null,rrp:null,pre:'now',f:'计分用',q:'',month:null};
+let D,S={assets:null,tga:null,rrp:null,pre:'now',f:'计分用',q:'',month:null,on:null};
 const pick=(rows,i)=>rows.map(r=>[r[0],r[i]]);
 const rd=id=>D.readings.find(r=>r.id===id);
 
@@ -334,29 +336,38 @@ function hero(){$('h1').innerHTML=hd(D.notes.headline);$('lead').textContent=D.n
 const EV=[['2020-03','疫情放水','疫情冲击，联储降到零利率并重启量化宽松'],['2022-03','联储加息','联储结束零利率，开始 2022 到 2023 年的加息'],['2023-03','硅谷银行','硅谷银行倒闭，联储开出紧急贷款',1],['2024-08','套息平仓','日元套息平仓，VIX 盘中急升',1],['2025-12','联储重启购债','联储停止缩表，开始储备管理购债']];
 function lens(M,n){const L=$('lens'),P=$('plot'),R=$('s-month'),H=D.history,ind=H.ind,last=M.length-1;let i=M.indexOf(S.month);if(i<0||i>=n)i=Math.max(0,M.indexOf('2022-11'));let geo={},cells=[],lo=0;
  const val=(x,v)=>{if(v==null)return null;const k=/^十亿/.test(x.unit)?un({unit:'十亿',dp:x.dp},v):nf(v,x.dp)+(x.unit==='%'?'%':x.unit?' '+x.unit:'');return x.signed&&v>0?'+'+k:k};
- $('then').innerHTML=`<div class="thh"><button type="button" id="m-p" aria-label="上一个月"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3 5 9l6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><h2 id="m-t"></h2><button type="button" id="m-n" aria-label="下一个月"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="m7 3 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><p id="m-e"></p></div><div class="thg">${D.rows.map(r=>`<div><h3>${esc(r.name)}<span class="pill"></span></h3><dl>${ind.filter(x=>x.row===r.id).map(x=>`<dt>${esc(x.name)}</dt><dd><b></b><span></span></dd>`).join('')}</dl></div>`).join('')}</div><p class="sm mut" style="margin-top:14px;max-width:none">粗体是当月数值，箭头后面是现在。余额和政策利率取月末，汇率、利率、利差和波动率取月均。政策利率按生效日记，欧央行通常在宣布几天后生效。高收益债和投资级利差只收录到 2023 年底以后。</p>`;
+ $('then').innerHTML=`<div class="thh"><button type="button" id="m-p" aria-label="上一个月"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3 5 9l6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><h2 id="m-t"></h2><button type="button" id="m-n" aria-label="下一个月"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="m7 3 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><p id="m-e"></p></div><div class="thg">${D.rows.map(r=>`<div><h3>${esc(r.name)}<span class="pill"></span></h3><dl>${ind.filter(x=>x.row===r.id).map(x=>`<dt>${esc(x.name)}</dt><dd><b></b><span></span></dd>`).join('')}</dl></div>`).join('')}</div><p class="sm mut" id="m-f" style="margin-top:14px;max-width:none"></p>`;
+ const NOTE=[`每一项都是现在的读数，观测日期见<a href="#ledger">台账</a>。`,`粗体是当月数值，箭头后面是现在。余额和政策利率取月末，汇率、利率、利差和波动率取月均。政策利率按生效日记，欧央行通常在宣布几天后生效。高收益债和投资级利差只收录到 2023 年底以后。`];
  const pills=[...$('then').querySelectorAll('.pill')],bs=[...$('then').querySelectorAll('dd')],flat=D.rows.flatMap(r=>ind.filter(x=>x.row===r.id));
  const build=()=>{const s=$('core').querySelector('svg'),a=s.getBoundingClientRect(),p=P.getBoundingClientRect(),small=a.width<460;geo={x:a.left-p.left,y:a.top-p.top,w:a.width,side:small?1:2,sw:small?22:34,mw:small?80:112};
   const k=geo.side*2+1;geo.lw=geo.side*2*(geo.sw+2)+geo.mw;L.style.width=geo.lw+'px';L.style.top=geo.y+'px';
   L.innerHTML=[...D.rows,0].map(()=>`<div>${'<i></i>'.repeat(k)}</div>`).join('');cells=[...L.children].map(d=>[...d.children]);show()};
- const show=()=>{const k=geo.side*2+1;lo=Math.max(0,Math.min(n-k,i-geo.side));const on=i-lo,cx=geo.x+(i+.5)/n*geo.w,left=Math.max(geo.x,Math.min(geo.x+geo.w-geo.lw,cx-on*(geo.sw+2)-geo.mw/2));L.style.left=left+'px';
+ // everything under the picture: the chosen month against now, or, with the lens closed, now alone
+ const panel=()=>{const on=S.on,j=on?i:last,m=M[j],mm=on?'当月':+m.slice(5)+' 月';$('m-t').textContent=on?ml(m):'现在';$('m-p').disabled=i===0;$('m-n').disabled=i===n-1;
+  const e=on&&EV.find(e=>e[0]===m),pe=H.policy[m]||[],tx=[e&&e[2],...pe].filter(Boolean).join('；');$('m-e').textContent=tx?(on?'':mm+'，')+tx:mm+'五家央行的政策利率都没有变动';
+  D.rows.forEach((r,a)=>{const v=H.rows[r.id][j];pills[a].style.cssText=v==null?'':chip(v,1);pills[a].innerHTML=v==null?'无数据':`<b>${s2(v)}</b>${LB(v)}`});
+  flat.forEach((x,a)=>{const[b,s]=bs[a].children,u=/ (万亿|亿|基点)$/,was=val(x,x.v[j]),now=val(x,x.v[last]);b.className=was==null?'no':'';b.textContent=was??'未收录';
+   s.textContent=!on||now==null?'':'→ '+(was&&u.exec(was)?.[0]===u.exec(now)?.[0]?now.replace(u,''):now)})};
+ const show=()=>{if(!S.on)return panel();const k=geo.side*2+1;lo=Math.max(0,Math.min(n-k,i-geo.side));const on=i-lo,cx=geo.x+(i+.5)/n*geo.w,left=Math.max(geo.x,Math.min(geo.x+geo.w-geo.lw,cx-on*(geo.sw+2)-geo.mw/2));L.style.left=left+'px';
   cells.forEach((row,a)=>{row[0].parentNode.style.gridTemplateColumns=row.map((_,b)=>(b===on?geo.mw:geo.sw)+'px').join(' ');row.forEach((c,b)=>{const m=M[lo+b];
    if(a===D.rows.length){c.className=b===on?'on':'';c.textContent=b===on?(geo.side>1?`${m.slice(0,4)} 年 ${+m.slice(5)} 月`:`${m.slice(2,4)} 年 ${+m.slice(5)} 月`):+m.slice(5);return}
    const v=H.rows[D.rows[a].id][lo+b];c.style.cssText=v==null?'':chip(v,1);c.innerHTML=b===on?(v==null?'无数据':`<b>${s2(v)}</b>${LB(v)}`):''})});
-  const m=M[i];S.month=m;R.value=i;R.setAttribute('aria-valuetext',ml(m));$('m-t').textContent=ml(m);$('m-p').disabled=i===0;$('m-n').disabled=i===n-1;
-  const e=EV.find(e=>e[0]===m),pe=H.policy[m]||[];$('m-e').textContent=[e&&e[2],...pe].filter(Boolean).join('；')||'当月五家央行的政策利率都没有变动';
-  D.rows.forEach((r,a)=>{const v=H.rows[r.id][i];pills[a].style.cssText=v==null?'':chip(v,1);pills[a].innerHTML=v==null?'无数据':`<b>${s2(v)}</b>${LB(v)}`});
-  flat.forEach((x,a)=>{const[b,s]=bs[a].children,u=/ (万亿|亿|基点)$/,was=val(x,x.v[i]),now=val(x,x.v[last]);b.className=was==null?'no':'';b.textContent=was??'未收录';
-   s.textContent=now==null?'':'→ '+(was&&u.exec(was)?.[0]===u.exec(now)?.[0]?now.replace(u,''):now)})};
+  const m=M[i];S.month=m;R.value=i;R.setAttribute('aria-valuetext',ml(m));panel()};
+ const set=(on,save)=>{S.on=on;L.hidden=R.hidden=$('m-p').hidden=$('m-n').hidden=$('lens-h').hidden=!on;$('core').classList.toggle('off',!on);$('then').classList.toggle('off',!on);$('lens-t').textContent=on?'关闭放大镜':'打开放大镜';$('m-f').innerHTML=NOTE[+on];$('then').setAttribute('aria-label',on?'所选月份的各项指标':'现在的各项指标');hideTip();if(save)try{localStorage.setItem('lens',on?'1':'0');localStorage.setItem('lens-month',M[i])}catch{}show()};
  let raf=0;const go=j=>{j=Math.max(0,Math.min(n-1,Math.round(j)));if(j===i)return;i=j;cancelAnimationFrame(raf);raf=requestAnimationFrame(show)};
  // press anywhere on the picture to bring the lens there; press the lens itself to drag it without a jump
  P.addEventListener('mousedown',e=>{if(e.target.closest('.lens,#core svg'))e.preventDefault()}); // keep focus on the slider, so arrow keys go on working
- let drag=null;P.addEventListener('pointerdown',e=>{if(e.button||e.target.closest('a,button,input'))return;const a=P.getBoundingClientRect(),q=e.clientX-a.left-geo.x,inL=e.target.closest('.lens');if(!inL&&(q<0||q>geo.w||!e.target.closest('#core')))return;
+ let drag=null;P.addEventListener('pointerdown',e=>{if(!S.on||e.button||e.target.closest('a,button,input'))return;const a=P.getBoundingClientRect(),q=e.clientX-a.left-geo.x,inL=e.target.closest('.lens');if(!inL&&(q<0||q>geo.w||!e.target.closest('#core')))return;
   if(!inL)go(q/geo.w*n-.5);drag={x:e.clientX,i};P.setPointerCapture(e.pointerId);R.focus({preventScroll:true})});
  P.addEventListener('pointermove',e=>{if(drag)go(drag.i+(e.clientX-drag.x)/geo.w*n)});for(const k of['pointerup','pointercancel'])P.addEventListener(k,()=>drag=null);
  R.addEventListener('input',()=>go(+R.value));$('m-p').onclick=()=>go(i-1);$('m-n').onclick=()=>go(i+1);
- $('ev').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(M.indexOf(b.dataset.m))});
- new ResizeObserver(build).observe(P);build()}
+ $('ev').addEventListener('click',e=>{const b=e.target.closest('button');if(b){if(!S.on)set(true,1);go(M.indexOf(b.dataset.m))}});
+ $('lens-b').onclick=()=>set(!S.on,1);R.addEventListener('keydown',e=>{if(e.key==='Escape'){set(false,1);$('lens-b').focus()}});
+ // with the lens closed, pointing at a cell still names its month and score
+ for(const k of['pointermove','pointerdown'])$('core').addEventListener(k,e=>{if(S.on)return;const s=e.target.closest('svg');if(!s)return hideTip();const b=s.getBoundingClientRect(),j=Math.max(0,Math.min(n-1,Math.floor((e.clientX-b.left)/b.width*n))),r=D.rows.find(r=>r.id===s.dataset.r),v=H.rows[r.id][j];showTip(e,`<b>${esc(r.name)}　${ml(M[j])}</b><br>${v==null?'没有可用输入':s2(v)+' '+LB(v)}`)});
+ $('core').addEventListener('pointerleave',hideTip);
+ if(S.on==null){S.on=true;try{if(localStorage.getItem('lens')==='0'){S.on=false;const j=M.indexOf(localStorage.getItem('lens-month'));if(j>=0&&j<n)i=j}}catch{}}
+ build();set(S.on);new ResizeObserver(build).observe(P)}
 const LB=v=>v<=-1.5?'偏紧':v<=-.5?'略紧':v<.5?'中性':v<1.5?'略松':'偏松';
 // ---------- bar: mark the section being read
 function spy(){const as=[...document.querySelectorAll('nav a')].map(a=>[a,document.querySelector(a.getAttribute('href'))]),nav=document.querySelector('nav');let cur=null,t=0;
