@@ -1,1 +1,38 @@
 # SilverDashboard
+
+## 全球流动性剖面
+
+一页中文网页，把全球与美国、欧元区、日本、中国、英国的流动性拆成六层，每层都有量、价、缓冲、规则分和来源。
+
+```
+data/readings.json    68 项读数，一行一条：数值、观测日、对比值、下次发布日、来源
+data/series/*.csv     时间序列
+data/notes.json       页面文字，{id} 会替换成最新数值
+data/chains.json      三条传导链的条件与阈值
+data/issues.json      往期分数
+scripts/fetch.py      从公开接口刷新 data/（无需密钥）
+scripts/rules.py      打分规则，−2 紧到 +2 松
+scripts/build.py      生成 site/data/liquidity.json
+site/                 要发布的网页
+tests/                复现往期报告分数、核对恒等式与来源
+```
+
+### 更新
+
+```bash
+python3 scripts/fetch.py                  # 抓不到的来源保留旧值并报告
+python3 scripts/build.py                  # 重算分数、方向、传导链
+python3 -m unittest discover -s tests
+```
+
+然后重新发布 `site/data/liquidity.json`，`site/index.html` 不用动。
+
+- 没有免费接口的读数（人民银行、BIS、香港金管局、ICI、英国央行等）在 `data/readings.json` 手工改数值、日期和来源。
+- `notes.json` 里的标题和判断是人写的。某层评级变化时，`build.py` 会列出要重写的层，页面也会在该层提示。改完文字后，更新 `judged_on` 和 `judged_scores`。
+- 出新一期后，把当期分数追加到 `data/issues.json`，下一期就能对比。
+
+### 口径
+
+- 央行资产同比按最新汇率折算两端，避免美元涨跌造成假的扩表或缩表。
+- 首屏条纹是用同一套规则逐月回算的，缺输入的月份留空，不插值。
+- 各层规模口径有重叠，不能相加。
