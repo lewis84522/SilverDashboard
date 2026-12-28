@@ -93,15 +93,12 @@ def history(d, last):
     st = monthly_last(d.st, "usd_bn")
     paused = {"2026-08", "2026-09", "2026-10", "2026-11"}
     out = {k: [] for k, _, _ in ROWS}
-    detail = {k: [] for k, _, _ in ROWS}
 
     def put(key, res):
-        s, why = res
-        out[key].append(None if s is None else round(s, 2))
-        detail[key].append("；".join(t for t, _ in why))
+        out[key].append(None if res[0] is None else round(res[0], 2))
 
     for m in ms:
-        eom = month_add(m, 1) + "-01"
+        eom = m + "-31"
         put("L0", rules.central_banks(g3(d, m)))
         sp = None
         if m in c["sofr"] and m in c["iorb"]:
@@ -114,14 +111,99 @@ def history(d, last):
         y, y6 = yoy.get(m), yoy.get(month_add(m, -6))
         put("L3", rules.broad_money(y, y - y6 if y is not None and y6 is not None else None))
         put("L4", rules.shadow(pct(st.get(m), st.get(month_add(m, -3)))))
-        prior = month_add(m, -2) + "-01"
+        prior = month_add(m, -3) + "-31"
         moves = {}
         for bank in rules.POLICY:
             now, was = d.rate_at(bank, eom), d.rate_at(bank, prior)
             moves[bank] = (now - was) if now is not None and was is not None else 0
         put("L5P", rules.price(moves, ust.get(m), c["tp10"].get(m)))
         put("L5R", rules.risk(c["hy_oas"].get(m), c["ig_oas"].get(m), vix.get(m), c["nfci"].get(m)))
-    return {"months": ms, "rows": out, "detail": detail}
+    return {"months": ms, "rows": out}
+
+
+BANKS = {"fed": ("美联储", "ffr_upper"), "ecb": ("欧央行", "ecb_dfr"), "boj": ("日本央行", "boj_rate"), "boe": ("英国央行", "boe_rate"),
+         "pboc": ("人民银行", "pboc_rate")}
+
+
+def indicators(d, ms, cur):
+    """The raw inputs behind the picture, month by month, for the magnifier.
+
+    Monthly values are the last observation (stocks, policy rates) or the mean (prices).
+    The final element of every list is today's reading, so it can be compared directly.
+    """
+    der, past = cur["derived"], ms[:-1]
+    pl = {k: monthly_last(d.pl, k) for k in ("reserves", "tga", "on_rrp", "total_assets")}
+    cb = {k: idx(d.cb, k) for k in ("fed_usd_bn", "ecb_eur_bn", "boj_jpy_tn")}
+    fx = {k: idx(d.fx, k) for k in ("broad_dollar", "usdjpy", "usdcny")}
+    m2 = idx(d.m2, "m2_bn")
+    yoy = {m: pct(v, m2.get(month_add(m, -12))) for m, v in m2.items()}
+    net = {m: pl["total_assets"][m] - pl["tga"][m] - pl["on_rrp"][m] for m in pl["reserves"]}
+    st, mmf = monthly_last(d.st, "usd_bn"), monthly_last(d.mmf, "usd_bn")
+    ez = idx(read_series("ez_m3"), "yoy")
+    c = {k: monthly_mean(d.cr, k) for k in ("tp10", "hy_oas", "ig_oas", "nfci")}
+    sp = {x[0]: x[1] for x in spreads(d)["monthly"]}
+    ust, vix = monthly_mean(d.mk, "us10y"), monthly_mean(d.mk, "vix")
+    change = lambda s, m: s[m] - s[month_add(m, -3)] if m in s and month_add(m, -3) in s else None
+    grow = lambda s, m: pct(s.get(m), s.get(month_add(m, -3)))
+    quarter = lambda m: next((mmf[q] for q in (m, month_add(m, -1), month_add(m, -2)) if q in mmf), None)
+    level = lambda s: (lambda m: s.get(m))
+    st_last = max(st)
+    out = []
+
+    def add(row, name, unit, dp, f, now, signed=False):
+        v = [None if (x := f(m)) is None else round(x, dp + (2 if unit.startswith("十亿") else 0)) for m in past]
+        out.append(dict(row=row, name=name, unit=unit, dp=dp, signed=signed, v=v + [None if now is None else round(now, dp + 2)]))
+
+    add("L0", "美联储", "十亿", 1, level(cb["fed_usd_bn"]), d.v("fed_assets"))
+    add("L0", "欧央行（欧元）", "十亿", 1, level(cb["ecb_eur_bn"]), d.v("ecb_assets"))
+    add("L0", "日本央行（日元）", "万亿", 0, level(cb["boj_jpy_tn"]), d.v("boj_assets"))
+    add("L0", "三家合计同比", "%", 1, lambda m: g3(d, m), der["g3_yoy"], True)
+    add("L1", "准备金", "十亿", 1, level(pl["reserves"]), d.v("reserves"))
+    add("L1", "隔夜逆回购", "十亿", 1, level(pl["on_rrp"]), d.v("on_rrp"))
+    add("L1", "财政部账户", "十亿", 1, level(pl["tga"]), d.v("tga"))
+    add("L1", "SOFR 减 IORB", "基点", 0, level(sp), der["sofr_iorb_bp"], True)
+    add("L1", "净流动性 3 个月", "十亿", 1, lambda m: change(net, m), der["netliq_3m"], True)
+    add("L2", "广义美元指数", "", 1, level(fx["broad_dollar"]), d.v("broad_dollar"))
+    add("L2", "美元 3 个月涨跌", "%", 1, lambda m: grow(fx["broad_dollar"], m), der["broad_3m"], True)
+    add("L2", "美元兑日元", "", 1, level(fx["usdjpy"]), d.v("usdjpy"))
+    add("L2", "美元兑人民币", "", 2, level(fx["usdcny"]), d.v("usdcny"))
+    add("L3", "美国 M2", "十亿", 1, level(m2), d.v("us_m2"))
+    add("L3", "美国 M2 同比", "%", 1, level(yoy), d.v("us_m2_yoy"), True)
+    add("L3", "同比较半年前（百分点）", "", 1, lambda m: None if yoy.get(m) is None or yoy.get(month_add(m, -6)) is None else yoy[m] - yoy[month_add(m, -6)],
+        der["m2_accel"], True)
+    add("L3", "欧元区 M3 同比", "%", 1, level(ez), d.v("ez_m3"), True)
+    add("L4", "货币基金（季度）", "十亿", 1, quarter, mmf[max(mmf)])
+    add("L4", "稳定币", "十亿", 1, level(st), d.v("stablecoin"))
+    add("L4", "稳定币 3 个月", "%", 1, lambda m: grow(st, m), pct(st[st_last], st.get(month_add(st_last, -3))), True)
+    for bank in ("fed", "ecb", "boj", "pboc"):
+        name, key = BANKS[bank]
+        add("L5P", name + "利率", "%", 2, lambda m, b=bank: d.rate_at(b, m + "-31"), d.v(key))
+    add("L5P", "美国 10 年期", "%", 2, level(ust), d.v("ust10"))
+    add("L5P", "期限溢价", "%", 2, level(c["tp10"]), d.v("tp10"))
+    add("L5R", "高收益债利差", "%", 2, level(c["hy_oas"]), d.v("hy_oas"))
+    add("L5R", "投资级利差", "%", 2, level(c["ig_oas"]), d.v("ig_oas"))
+    add("L5R", "VIX", "", 1, level(vix), d.v("vix"))
+    add("L5R", "金融条件 NFCI", "", 2, level(c["nfci"]), d.v("nfci"))
+    return out
+
+
+def policy_events(d, ms):
+    """What each central bank did in a month, written from the rate history."""
+    out = {}
+    for bank, (name, _) in BANKS.items():
+        rows = d.pol[bank]
+        first = {}
+        for (_, was), (day, now) in zip(rows, rows[1:]):
+            first.setdefault(day[:7], [was, now])[1] = now
+        for m, (was, now) in first.items():
+            bp = round((now - was) * 100)
+            if m not in ms or not bp:
+                continue
+            text = f"{name}{'加息' if bp > 0 else '降息'} {abs(bp)} 个基点至 {now:.2f}%"
+            if bank == "pboc" and m == "2026-11":  # change of tenor, not a like-for-like cut
+                text = "人民银行政策利率由 7 天期换锚到隔夜，1.40% 到 1.25%"
+            out.setdefault(m, []).append(text)
+    return out
 
 
 def net_liquidity(d):
@@ -351,10 +433,11 @@ def main():
     s = cur["scores"]
     g = gauges(s)
     hist = history(d, a.today[:7])
+    hist["ind"] = indicators(d, hist["months"], cur)
+    hist["policy"] = policy_events(d, hist["months"])
     # the last column is today's reading, scored from the latest observations
     for k in hist["rows"]:
         hist["rows"][k][-1] = s[k]
-        hist["detail"][k][-1] = "；".join(t for t, _ in cur["why"][k])
     issues = [{**i, "gauges": gauges(i["scores"])} for i in d.issues if i["date"] < a.today]
     issues.append({"date": a.today, "label": "本期", "scores": s, "gauges": g})
     r = d.r

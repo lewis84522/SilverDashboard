@@ -12,7 +12,7 @@
  --tight0:light-dark(#d23f51,#ff6f7d);--loose0:light-dark(#1b7cc0,#52b4f3);--mid0:light-dark(#e4e9ea,#2a434b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:16px;-webkit-text-size-adjust:100%}
+html{scroll-padding-top:50px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink0);font:16px/1.7 "Instrument Sans","Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Noto Serif SC","Songti SC",STSong,serif;font-weight:700;line-height:1.22;margin:0;text-wrap:balance}
 h2{font-size:clamp(27px,3.4vw,40px)}h3{font-size:clamp(24px,2.7vw,33px)}
@@ -29,23 +29,44 @@ button,input{font:inherit;color:inherit}
 .scroll{overflow-x:auto;overscroll-behavior-x:contain}
 
 /* first screen */
-.hero{--bg:#052c38;padding-block:18px 0}
-nav{display:flex;gap:4px 22px;align-items:center;font-size:15px}
-nav b{font-weight:600;margin-inline-end:auto;flex:none;padding-inline-end:12px}
-nav a{flex:none;text-decoration:none;color:var(--mut);padding-block:10px}nav a:hover{color:var(--ink);text-decoration:underline}
+.bar{--bg:#052c38;position:sticky;top:0;z-index:20;padding-block:0;border-bottom:1px solid #ffffff1f}
+.hero{--bg:#052c38;padding-block:6px 0}
+nav{display:flex;gap:4px 22px;align-items:center;font-size:15px;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+nav b{font-weight:600;margin-inline-end:auto;flex:none;padding-inline-end:12px}nav b a{color:var(--ink)}
+nav a{flex:none;display:inline-block;text-decoration:none;color:var(--mut);padding-block:10px;border-block:2px solid transparent}nav a:hover{color:var(--ink)}nav a[aria-current]{color:var(--ink);border-bottom-color:var(--ink)}
 .top{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,6fr);gap:14px 48px;align-items:end;padding-block:clamp(18px,2.6vw,36px) clamp(20px,2.4vw,32px)}
 h1{font-size:clamp(32px,4.5vw,52px);line-height:1.16}
 .core{position:relative}
-.core .r{display:grid;grid-template-columns:max(calc((100vw - 1240px)/2 + 104px),calc(4.5vw + 104px)) minmax(0,1fr) max(calc((100vw - 1240px)/2 + 118px),calc(4.5vw + 118px));height:clamp(34px,5.4vh,50px);margin-bottom:2px}
+#plot{--rh:clamp(34px,5.4vh,50px);position:relative}
+.core .r{display:grid;grid-template-columns:max(calc((100vw - 1240px)/2 + 104px),calc(4.5vw + 104px)) minmax(0,1fr) max(calc((100vw - 1240px)/2 + 118px),calc(4.5vw + 118px));height:var(--rh);margin-bottom:2px}
 .core .n{display:flex;align-items:center;padding-inline-start:max(calc((100vw - 1240px)/2),4.5vw);font-weight:500;font-size:15px;white-space:nowrap}
 .core .n a{text-decoration:none}.core .n a:hover{text-decoration:underline}
 .core .void{grid-area:1/2;align-self:center;padding-inline-start:12px;font-size:14px;color:var(--mut);pointer-events:none;border-block:1px solid var(--line);height:100%;display:flex;align-items:center}.core .n{grid-area:1/1}.core svg{grid-area:1/2}.core .now{grid-area:1/3}
-.core svg{display:block;width:100%;height:100%}
+.core svg{display:block;width:100%;height:100%;cursor:ew-resize;touch-action:pan-y}
 .core .now{display:flex;align-items:center;gap:8px;padding-inline:14px 8px;white-space:nowrap;font-size:15px;margin-inline-start:2px}
 .core .now b{font-size:19px;font-weight:600}
 .axis{display:grid;grid-template-columns:max(calc((100vw - 1240px)/2 + 104px),calc(4.5vw + 104px)) minmax(0,1fr) max(calc((100vw - 1240px)/2 + 118px),calc(4.5vw + 118px));font-size:13px;color:var(--mut);height:26px}
 .axis div{position:relative}.axis span{position:absolute;top:3px;white-space:nowrap}.axis .mid span{transform:translateX(-50%)}
-.axis .ev span::after{content:"";position:absolute;left:50%;top:100%;height:4px;width:1px;background:var(--mut)}
+.axis .ev button{position:absolute;top:0;height:26px;padding:0 6px;border:0;background:none;color:var(--mut);font-size:13px;white-space:nowrap;transform:translateX(-50%);cursor:pointer}
+.axis .ev button::before{content:"";position:absolute;inset:-14px 0 0}
+.axis .ev button::after{content:"";position:absolute;left:50%;top:100%;height:4px;width:1px;background:var(--mut)}
+.axis .ev button:hover{color:var(--ink);text-decoration:underline}
+.axis.rul{height:34px}.axis.rul svg{position:absolute;inset:0 0 auto;width:100%;height:8px}.axis.rul span{top:9px}.axis.rul p{top:9px}
+#s-month{position:absolute;top:-5px;height:44px;opacity:0;touch-action:pan-y;cursor:ew-resize}
+.lens{position:absolute;z-index:3;background:#04171e;border-radius:7px;box-shadow:0 0 0 2px #eef7f7,0 10px 34px #000a;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;overflow:hidden}
+.lens:active{cursor:grabbing}
+.lens div{display:grid;gap:2px;height:var(--rh);margin-bottom:2px}.lens i{font-style:normal;display:flex;align-items:center;justify-content:center;font-size:14px;gap:5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lens i b{font-size:17px;font-weight:600}.lens div:last-child{height:28px;margin:0}.lens div:last-child i{font-size:13px;color:#a5c3c9}.lens div:last-child i.on{background:#eef7f7;color:#04171e;font-weight:600}
+#plot:has(#s-month:focus-visible) .lens{outline:3px solid var(--loose);outline-offset:4px}
+.then{padding-top:14px}
+.thh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:44px}
+.thh h2{font-size:clamp(24px,2.4vw,30px);min-width:6.6em;text-align:center}
+.thh button{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:none;cursor:pointer;display:grid;place-items:center}.thh button:hover:not(:disabled){border-color:var(--ink)}.thh button:disabled{opacity:.35;cursor:default}
+.thh p{flex:1 1 20em;max-width:none;margin-inline-start:10px;font-size:15px}
+.thg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:18px 18px;margin-top:14px}
+.thg h3{font-family:inherit;font-size:15px;font-weight:600;line-height:1.4;display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px}
+.thg .pill{font-size:13px;padding:1px 8px}
+.thg dl{margin:0}.thg dt{font-size:13px;color:var(--mut);line-height:1.4;margin-top:8px}.thg dd{margin:0;line-height:1.4;font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:0 6px;align-items:baseline;font-variant-numeric:tabular-nums}.thg dd b{font-size:17px;font-weight:600;color:var(--ink)}.thg dd .no{font-size:14px;font-weight:400;color:inherit}
 .axis p{position:absolute;top:3px;padding-inline-start:14px;white-space:nowrap}
 .key{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:14px;color:var(--mut);padding-block:10px 4px}
 .ramp{display:inline-flex;gap:2px;vertical-align:middle;margin-inline:8px}.ramp i{width:22px;height:12px}
@@ -153,16 +174,17 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .how h4{margin:0 0 6px;font-size:18px}
 code{font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
 .foot{--bg:#052c38;padding-block:36px}
-#tip{position:fixed;z-index:9;pointer-events:none;background:#04171e;color:#eef7f7;padding:9px 13px;border-radius:6px;font-size:14px;line-height:1.5;max-width:290px;box-shadow:0 6px 24px #0006;display:none}
+#tip{position:fixed;z-index:30;pointer-events:none;background:#04171e;color:#eef7f7;padding:9px 13px;border-radius:6px;font-size:14px;line-height:1.5;max-width:290px;box-shadow:0 6px 24px #0006;display:none}
 #tip b{font-weight:600}#tip div{display:flex;gap:8px;align-items:center}#tip i{width:12px;height:3px;flex:none}
 #err{display:none;padding:16px;background:#d23f51;color:#fff}
+@media(max-width:1080px){.thg{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:900px){
  .top,.two,.layer .g,.sim,.pts{grid-template-columns:minmax(0,1fr)}
  .chs{grid-template-columns:minmax(0,1fr)}.next{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px}.how{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:640px){
  .core .r,.axis{grid-template-columns:86px minmax(0,1fr) 74px}.core .n{padding-inline-start:16px;font-size:14px}.core .now{padding-inline:8px 4px;font-size:13px;gap:4px;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.1}.core .now b{font-size:16px}
- .core .r{height:42px}.axis p{padding-inline-start:8px}.axis .ev .x{display:none}
+ #plot{--rh:38px}.axis p{padding-inline-start:8px}.axis .ev .x{display:none}.thg{grid-template-columns:repeat(2,minmax(0,1fr))}.thh p{flex-basis:100%;margin:2px 0 0}.thh h2{flex:1}.lens i{font-size:12px;gap:3px}.lens i b{font-size:14px}
  .dials{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px}
  .tri{grid-template-columns:minmax(0,1fr);gap:12px}.bars div{grid-template-columns:minmax(0,1fr);gap:2px}
  .multi.k{--n:2!important}.multi.p{--n:3!important}
@@ -174,15 +196,17 @@ code{font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
+<div class="b deep bar"><nav class="w scroll" aria-label="章节"><b><a href="#top">全球流动性剖面</a></b><a href="#layers">六层</a><a href="#sim">准备金实验</a><a href="#economies">经济体</a><a href="#chains">传导链</a><a href="#ledger">台账</a><a href="#method">方法</a></nav></div>
 <header class="b deep hero" id="top">
- <nav class="w scroll" aria-label="章节"><b>全球流动性剖面</b><a href="#layers">六层</a><a href="#sim">准备金实验</a><a href="#economies">经济体</a><a href="#chains">传导链</a><a href="#ledger">台账</a><a href="#method">方法</a></nav>
  <div class="w top"><h1 id="h1">全球流动性剖面</h1><p id="lead">正在载入最新读数。</p></div>
- <div class="axis"><div></div><div class="mid ev" id="ev"></div><div></div></div>
- <div class="core" id="core" role="img" aria-label="2020 年以来七行逐月松紧条纹，红为紧，蓝为松"></div>
- <div class="axis"><div></div><div class="mid" id="yr"></div><div style="position:relative"><p>现在</p></div></div>
- <div class="w"><div class="key"><span>每行一层，每格一个月<span class="ramp" id="ramp"></span></span><span id="cut"></span></div>
- <details class="d" id="hd"><summary>看逐月分数</summary></details>
- <div class="dials" id="dials"></div></div>
+ <div id="plot"><div class="axis"><div></div><div class="mid ev" id="ev"></div><div></div></div>
+ <div class="core" id="core"></div>
+ <div class="axis rul"><div></div><div class="mid" id="yr"></div><div><p>现在</p></div></div>
+ <div class="lens" id="lens" aria-hidden="true"></div></div>
+ <div class="w"><div class="key"><span>每行一层，每格一个月<span class="ramp" id="ramp"></span></span><span>拖动放大镜，看任一个月的各项指标</span><span id="cut"></span></div>
+ <section class="then" id="then" aria-label="所选月份的各项指标"></section>
+ <div class="dials" id="dials"></div>
+ <details class="d" id="hd"><summary>看逐月分数</summary></details></div>
 </header>
 
 <main>
@@ -288,7 +312,7 @@ function tables(){const h=$('hd');h.addEventListener('toggle',()=>{if(!h.open||h
  const w=document.createElement('div');w.className='scroll';w.innerHTML=`<table><tr><th>月份</th>${c.o.s.map(s=>`<th>${esc(s.n||'数值')}</th>`).join('')}</tr>${xs.map(t=>`<tr><td>${c.lab.get(t).slice(0,7)}</td>${c.o.s.map(s=>`<td>${s.m.has(t)?esc(c.o.f(s.m.get(t))):''}</td>`).join('')}</tr>`).join('')}</table>`;d.append(w)}))}
 
 // ---------- page
-let D,S={assets:null,tga:null,rrp:null,pre:'now',f:'计分用',q:''};
+let D,S={assets:null,tga:null,rrp:null,pre:'now',f:'计分用',q:'',month:null};
 const pick=(rows,i)=>rows.map(r=>[r[0],r[i]]);
 const rd=id=>D.readings.find(r=>r.id===id);
 
@@ -296,17 +320,48 @@ function hero(){$('h1').innerHTML=hd(D.notes.headline);$('lead').textContent=D.n
  const M=D.history.months,n=M.length-1;
  $('core').innerHTML=D.rows.map(r=>{const v=D.history.rows[r.id];
   return `<div class="r"><div class="n"><a href="#${r.id.slice(0,2).toLowerCase()}">${esc(r.name)}</a></div><svg viewBox="0 0 ${n} 1" preserveAspectRatio="none" data-r="${r.id}">${v.slice(0,n).map((s,i)=>s==null?'':`<rect x="${i}" width="1.04" height="1" style="fill:${tone(s)}"/>`).join('')}</svg>${v.slice(0,n).some(s=>s!=null)?'':'<span class="void">暂无逐月历史，只有当期分数</span>'}<div class="now" style="${chip(r.score,1)}"><b>${s2(r.score)}</b>${esc(r.label)}</div></div>`}).join('');
- const at=m=>(M.indexOf(m)+.5)/n*100;
- $('yr').innerHTML=[2020,2021,2022,2023,2024,2025,2026].map(y=>`<span style="left:${at(y+'-07')}%">${innerWidth<640?"’"+String(y).slice(2):y}</span>`).join('');
- $('ev').innerHTML=[['2020-04','疫情放水'],['2022-03','联储加息'],['2023-03','硅谷银行',1],['2024-08','日元套息平仓',1],['2025-12','联储重启购债']].map(e=>`<span class="${e[2]?'x':''}" style="left:${at(e[0])}%">${e[1]}</span>`).join('');
+ const at=m=>(M.indexOf(m)+.5)/n*100,yrs=[...new Set(M.slice(0,n).map(m=>m.slice(0,4)))];
+ $('yr').innerHTML=`<svg viewBox="0 0 ${n} 8" preserveAspectRatio="none" aria-hidden="true">${M.slice(0,n).map((m,i)=>+m.slice(5)%3===1?`<line x1="${i}" x2="${i}" y1="0" y2="${m.slice(5)==='01'?8:4}" stroke="var(--mut)" vector-effect="non-scaling-stroke"/>`:'').join('')}</svg>`+yrs.map(y=>`<span style="left:${at(y+'-07')}%">${innerWidth<640?"’"+y.slice(2):y}</span>`).join('')+`<input type="range" id="s-month" min="0" max="${n-1}" step="1" aria-label="选择月份" style="left:calc(${50/n}% - 12px);width:calc(${100-100/n}% + 24px)">`;
+ $('ev').innerHTML=EV.map(e=>`<button type="button" data-m="${e[0]}" class="${e[3]?'x':''}" style="left:${at(e[0])}%">${e[1]}</button>`).join('');
  $('ramp').innerHTML=[-2,-1,0,1,2].map(s=>`<i style="background:${tone(s)}"></i>`).join('');$('ramp').insertAdjacentText('beforebegin','　紧');$('ramp').insertAdjacentText('afterend','松');
- $('cut').textContent=`数据截至 ${ml(D.meta.cutoff)}${D.rows.some(r=>D.history.rows[r.id].slice(0,n).includes(null))?'，空白处为当时没有可用的历史输入':''}`;
- $('core').addEventListener('pointermove',e=>{const s=e.target.closest('svg');if(!s)return hideTip();const b=s.getBoundingClientRect(),i=Math.min(n-1,Math.max(0,Math.floor((e.clientX-b.left)/b.width*n))),k=s.dataset.r,v=D.history.rows[k][i],r=D.rows.find(r=>r.id===k);
-  showTip(e,`<b>${esc(r.name)}　${ml(M[i])}</b><br>${v==null?'没有可用输入':`${sg(v,2)}<br>${esc(D.history.detail[k][i].replace(/ -/g,' −').replace(/；/g,'\n')).replace(/\n/g,'<br>')}`}`)});
- $('core').addEventListener('pointerleave',hideTip);
+ $('cut').textContent=`数据截至 ${ml(D.meta.cutoff)}`;
+ lens(M,n);
  const G=[['quantity','数量','L0 到 L4 加权'],['price','价格','政策利率与长端'],['risk','风险偏好','信用、波动、金融条件'],['composite','综合','六层加权']],I=D.issues;
  $('dials').innerHTML=G.map(([k,t,w])=>{const x=v=>4+(v+2)/4*192;const p=I.map(i=>i.gauges[k]);
   return `<div><span>${t}<span class="mut">　${w}</span></span><strong>${sg(D.gauges[k],2)}</strong><span>${esc(D.gauge_labels[k])}${p.length>1?`<span class="mut">，${esc(I.at(-2).label)}为 ${sg(p.at(-2),2)}</span>`:''}</span><svg class="track" viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true"><line x1="4" x2="196" y1="15" y2="15" stroke="var(--line)" stroke-width="2" vector-effect="non-scaling-stroke"/><line x1="100" x2="100" y1="8" y2="22" stroke="var(--mut)" vector-effect="non-scaling-stroke"/><line x1="${x(p.at(-2)??0)}" x2="${x(p.at(-1))}" y1="15" y2="15" stroke="${tone(p.at(-1)<0?-2:2)}" stroke-width="4" vector-effect="non-scaling-stroke"/><line x1="${x(p.at(-1))}" x2="${x(p.at(-1))}" y1="4" y2="26" stroke="var(--ink)" stroke-width="4" vector-effect="non-scaling-stroke"/></svg></div>`}).join('')}
+
+// ---------- magnifier: five months enlarged in place, the chosen month's readings underneath
+const EV=[['2020-03','疫情放水','疫情冲击，联储降到零利率并重启量化宽松'],['2022-03','联储加息','联储结束零利率，开始 2022 到 2023 年的加息'],['2023-03','硅谷银行','硅谷银行倒闭，联储开出紧急贷款',1],['2024-08','套息平仓','日元套息平仓，VIX 盘中急升',1],['2025-12','联储重启购债','联储停止缩表，开始储备管理购债']];
+function lens(M,n){const L=$('lens'),P=$('plot'),R=$('s-month'),H=D.history,ind=H.ind,last=M.length-1;let i=M.indexOf(S.month);if(i<0||i>=n)i=Math.max(0,M.indexOf('2022-11'));let geo={},cells=[],lo=0;
+ const val=(x,v)=>{if(v==null)return null;const k=/^十亿/.test(x.unit)?un({unit:'十亿',dp:x.dp},v):nf(v,x.dp)+(x.unit==='%'?'%':x.unit?' '+x.unit:'');return x.signed&&v>0?'+'+k:k};
+ $('then').innerHTML=`<div class="thh"><button type="button" id="m-p" aria-label="上一个月"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3 5 9l6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><h2 id="m-t"></h2><button type="button" id="m-n" aria-label="下一个月"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="m7 3 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><p id="m-e"></p></div><div class="thg">${D.rows.map(r=>`<div><h3>${esc(r.name)}<span class="pill"></span></h3><dl>${ind.filter(x=>x.row===r.id).map(x=>`<dt>${esc(x.name)}</dt><dd><b></b><span></span></dd>`).join('')}</dl></div>`).join('')}</div><p class="sm mut" style="margin-top:14px;max-width:none">粗体是当月数值，箭头后面是现在。余额和政策利率取月末，汇率、利率、利差和波动率取月均。政策利率按生效日记，欧央行通常在宣布几天后生效。高收益债和投资级利差只收录到 2023 年底以后。</p>`;
+ const pills=[...$('then').querySelectorAll('.pill')],bs=[...$('then').querySelectorAll('dd')],flat=D.rows.flatMap(r=>ind.filter(x=>x.row===r.id));
+ const build=()=>{const s=$('core').querySelector('svg'),a=s.getBoundingClientRect(),p=P.getBoundingClientRect(),small=a.width<460;geo={x:a.left-p.left,y:a.top-p.top,w:a.width,side:small?1:2,sw:small?22:34,mw:small?80:112};
+  const k=geo.side*2+1;geo.lw=geo.side*2*(geo.sw+2)+geo.mw;L.style.width=geo.lw+'px';L.style.top=geo.y+'px';
+  L.innerHTML=[...D.rows,0].map(()=>`<div>${'<i></i>'.repeat(k)}</div>`).join('');cells=[...L.children].map(d=>[...d.children]);show()};
+ const show=()=>{const k=geo.side*2+1;lo=Math.max(0,Math.min(n-k,i-geo.side));const on=i-lo,cx=geo.x+(i+.5)/n*geo.w,left=Math.max(geo.x,Math.min(geo.x+geo.w-geo.lw,cx-on*(geo.sw+2)-geo.mw/2));L.style.left=left+'px';
+  cells.forEach((row,a)=>{row[0].parentNode.style.gridTemplateColumns=row.map((_,b)=>(b===on?geo.mw:geo.sw)+'px').join(' ');row.forEach((c,b)=>{const m=M[lo+b];
+   if(a===D.rows.length){c.className=b===on?'on':'';c.textContent=b===on?(geo.side>1?`${m.slice(0,4)} 年 ${+m.slice(5)} 月`:`${m.slice(2,4)} 年 ${+m.slice(5)} 月`):+m.slice(5);return}
+   const v=H.rows[D.rows[a].id][lo+b];c.style.cssText=v==null?'':chip(v,1);c.innerHTML=b===on?(v==null?'无数据':`<b>${s2(v)}</b>${LB(v)}`):''})});
+  const m=M[i];S.month=m;R.value=i;R.setAttribute('aria-valuetext',ml(m));$('m-t').textContent=ml(m);$('m-p').disabled=i===0;$('m-n').disabled=i===n-1;
+  const e=EV.find(e=>e[0]===m),pe=H.policy[m]||[];$('m-e').textContent=[e&&e[2],...pe].filter(Boolean).join('；')||'当月五家央行的政策利率都没有变动';
+  D.rows.forEach((r,a)=>{const v=H.rows[r.id][i];pills[a].style.cssText=v==null?'':chip(v,1);pills[a].innerHTML=v==null?'无数据':`<b>${s2(v)}</b>${LB(v)}`});
+  flat.forEach((x,a)=>{const[b,s]=bs[a].children,u=/ (万亿|亿|基点)$/,was=val(x,x.v[i]),now=val(x,x.v[last]);b.className=was==null?'no':'';b.textContent=was??'未收录';
+   s.textContent=now==null?'':'→ '+(was&&u.exec(was)?.[0]===u.exec(now)?.[0]?now.replace(u,''):now)})};
+ let raf=0;const go=j=>{j=Math.max(0,Math.min(n-1,Math.round(j)));if(j===i)return;i=j;cancelAnimationFrame(raf);raf=requestAnimationFrame(show)};
+ // press anywhere on the picture to bring the lens there; press the lens itself to drag it without a jump
+ P.addEventListener('mousedown',e=>{if(e.target.closest('.lens,#core svg'))e.preventDefault()}); // keep focus on the slider, so arrow keys go on working
+ let drag=null;P.addEventListener('pointerdown',e=>{if(e.button||e.target.closest('a,button,input'))return;const a=P.getBoundingClientRect(),q=e.clientX-a.left-geo.x,inL=e.target.closest('.lens');if(!inL&&(q<0||q>geo.w||!e.target.closest('#core')))return;
+  if(!inL)go(q/geo.w*n-.5);drag={x:e.clientX,i};P.setPointerCapture(e.pointerId);R.focus({preventScroll:true})});
+ P.addEventListener('pointermove',e=>{if(drag)go(drag.i+(e.clientX-drag.x)/geo.w*n)});for(const k of['pointerup','pointercancel'])P.addEventListener(k,()=>drag=null);
+ R.addEventListener('input',()=>go(+R.value));$('m-p').onclick=()=>go(i-1);$('m-n').onclick=()=>go(i+1);
+ $('ev').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(M.indexOf(b.dataset.m))});
+ new ResizeObserver(build).observe(P);build()}
+const LB=v=>v<=-1.5?'偏紧':v<=-.5?'略紧':v<.5?'中性':v<1.5?'略松':'偏松';
+// ---------- bar: mark the section being read
+function spy(){const as=[...document.querySelectorAll('nav a')].map(a=>[a,document.querySelector(a.getAttribute('href'))]),nav=document.querySelector('nav');let cur=null,t=0;
+ const run=()=>{t=0;let c=as[0];for(const x of as)if(x[1].getBoundingClientRect().top<=innerHeight*.3)c=x;if(c[0]===cur)return;cur?.removeAttribute('aria-current');cur=c[0];if(c===as[0]){nav.scrollLeft=0;return}cur.setAttribute('aria-current','true');nav.scrollLeft=cur.offsetLeft-nav.offsetLeft-nav.clientWidth/2+cur.offsetWidth/2};
+ addEventListener('scroll',()=>t||(t=requestAnimationFrame(run)),{passive:true});run()}
 
 function scale(){const m=Math.max(...D.scale.map(s=>s.v));
  $('scale').innerHTML=D.scale.slice().sort((a,b)=>a.v-b.v).map(s=>`<div><span>${esc(s.name)}</span><span><i style="width:${(s.v/m*76).toFixed(1)}%${s.id==='reserves'?';background:var(--ink)':''}"></i><b>${s.v<1?s.v.toFixed(2):s.v.toFixed(1)}</b></span></div>`).join('');
@@ -403,7 +458,7 @@ function method(){$('pts').innerHTML=D.rows.map(r=>`<div><h4><span>${r.id.slice(
 
 const start=async st=>{if(st&&st.S)S={...S,...st.S};
  try{const r=await fetch('data/liquidity.json',{cache:'no-cache'});if(!r.ok)throw new Error(r.status);D=await r.json()}catch(e){$('err').style.display='block';$('err').textContent='数据文件没有载入，请刷新重试。';return}
- hero();scale();layers();sim();mx();chs();led();method();tables();
+ hero();scale();layers();sim();mx();chs();led();method();tables();spy();
  window.claude?.hot?.snapshot?.(()=>({S}));
  if(location.hash){const t=document.getElementById(location.hash.slice(1));t&&t.scrollIntoView()}};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);

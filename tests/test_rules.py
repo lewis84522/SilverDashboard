@@ -56,6 +56,16 @@ class Output(unittest.TestCase):
                 self.assertIsNotNone(r.get(key), f"{r['id']}.{key}")
             self.assertTrue(r["url"].startswith("http"), r["id"])
 
+    def test_history_is_complete(self):
+        h = self.d["history"]
+        n = len(h["months"])
+        self.assertEqual(h["months"], build.months(h["months"][0], h["months"][-1]))
+        for v in [*h["rows"].values(), *(x["v"] for x in h["ind"])]:
+            self.assertEqual(len(v), n)
+        self.assertEqual({k: v[-1] for k, v in h["rows"].items()}, {r["id"]: r["score"] for r in self.d["rows"]})
+        for x in h["ind"]:
+            self.assertIsNotNone(x["v"][-1], x["name"])
+
     def test_no_unfilled_tokens(self):
         self.assertNotRegex(json.dumps(self.d["notes"], ensure_ascii=False), r"\{[a-z_0-9]+(:[^}]*)?\}")
 
