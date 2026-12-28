@@ -93,7 +93,7 @@ def price(moves, ust10=None, tp10=None):
             names.append(f"{name}{'加' if d > 0 else '降'}")
     pol = clip(pol, -1.5, 1.5)
     if names:
-        why.append(["政策利率：" + "、".join(names), pol])
+        why.append(["最近一次政策利率变动：" + "、".join(names), pol])
     s += pol
     if ust10 is not None:
         p = -1 if ust10 >= 5 else -0.5 if ust10 >= 4.25 else 0.5 if ust10 <= 3 else 0

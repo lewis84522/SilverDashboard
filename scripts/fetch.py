@@ -12,22 +12,40 @@ import csv
 import io
 import json
 import sys
+import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timedelta, timezone
 
 from common import DATA, month_add, read_json, read_series, write_json_lines, write_series
 
-UA = {"User-Agent": "Mozilla/5.0 (compatible; liquidity-dashboard)"}
 SINCE = "2018-01-01"
+FRED = ("WALCL WRBWFRBL WDTGAL WLRRAOL RRPONTSYD ECBASSETSW JPNASSETS TWEXBGSMTH EXUSEU EXJPUS EXCHUS EXUSUK EXHKUS M2SL "
+        "MORTGAGE30US SOFR IORB IOER BAMLH0A0HYM2 BAMLC0A0CM NFCI THREEFYTP10 DGS2 DGS10 DFII10 VIXCLS IRLTLT01DEM156N "
+        "DGS30 SP500 DCOILBRENTEU DEXUSEU DEXJPUS DEXUSUK DEXCHUS DFEDTARU ECBDFR RRPONTSYAWARD MMMFFAQ027S").split()
+CACHE = {}
+MARKET = ["date", "us2y", "us10y", "us30y", "real10", "brent", "gold", "eurusd", "usdjpy", "spx", "vix"]
 
 
-def get(url, timeout=60):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
-        return r.read().decode("utf8")
+def get(url, timeout=20, tries=3):
+    """Plain request: FRED drops connections that carry an unfamiliar User-Agent."""
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(url, timeout=timeout) as r:
+                return r.read().decode("utf8")
+        except urllib.error.HTTPError:
+            raise
+        except OSError:
+            if i == tries - 1:
+                raise
+            time.sleep(2 * (i + 1))
 
 
 def fred(series):
     """[(date, value)] from FRED's public CSV download."""
+    if series in CACHE:
+        return CACHE[series]
     rows = csv.reader(io.StringIO(get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}&cosd={SINCE}")))
     next(rows)
     return [(d, float(v)) for d, v in rows if v not in ("", ".")]
@@ -57,6 +75,9 @@ def set_reading(rs, key, day, value, pairs=None, back=5):
 # ---------------------------------------------------------------- sources
 
 def src_fred(rs):
+    # fetch everything before touching a file, so a failure cannot leave half a refresh
+    with ThreadPoolExecutor(8) as ex:
+        CACHE.update(zip(FRED, list(ex.map(fred, FRED))))
     moved = []
 
     def upd(key, pairs, scale=1.0, dp=2, back=5, monthly_date=False):
@@ -99,6 +120,42 @@ def src_fred(rs):
     rs["broad_dollar"].update(value=round(bd[-1][1], 1), as_of=bd[-1][0], prev=round(bd[-2][1], 1), prev_label=f"{int(bd[-2][0][5:])} 月",
                               year_ago=round(bd[-13][1], 1), ya_label=bd[-13][0])
 
+    for key, s in (("eurusd", "DEXUSEU"), ("usdjpy", "DEXJPUS"), ("gbpusd", "DEXUSUK"), ("usdcny", "DEXCHUS"), ("brent", "DCOILBRENTEU"), ("spx", "SP500")):
+        upd(key, fred(s), 1, rs[key]["dp"])
+    upd("ecb_assets", ecb, 1 / 1000, 1, 1)
+    upd("boj_assets", boj, 1 / 10000, 2, 1, True)
+
+    # policy rates: append to the history only when the level changes
+    pol = read_series("policy_rates")
+    for bank, key, s in (("fed", "ffr_upper", "DFEDTARU"), ("ecb", "ecb_dfr", "ECBDFR")):
+        last = [r for r in pol if r["bank"] == bank][-1]
+        for d, v in fred(s):
+            if d > last["date"] and v != last["rate"]:
+                rs[key].update(prev=last["rate"], prev_label=f"{int(d[5:7])}/{int(d[8:])} 前", value=v, as_of=d)
+                last = dict(bank=bank, date=d, rate=v)
+                pol.append(last)
+                moved.append(key)
+    pol.sort(key=lambda r: ("fed ecb boj boe pboc".split().index(r["bank"]), r["date"]))
+    write_series("policy_rates", ["bank", "date", "rate"], pol)
+    for key, s in (("iorb", "IORB"), ("rrp_rate", "RRPONTSYAWARD")):
+        d, v = fred(s)[-1]
+        if v != rs[key]["value"] and d > rs[key]["as_of"]:
+            rs[key].update(prev=rs[key]["value"], prev_label="变动前", value=v, as_of=d)
+            moved.append(key)
+
+    # weekly market history: add the Fridays that have passed since the last row
+    mk = read_series("market_weekly")
+    src = {"us2y": "DGS2", "us10y": "DGS10", "us30y": "DGS30", "real10": "DFII10", "brent": "DCOILBRENTEU", "eurusd": "DEXUSEU",
+           "usdjpy": "DEXJPUS", "spx": "SP500", "vix": "VIXCLS"}
+    day = date.fromisoformat(mk[-1]["date"]) + timedelta(days=5)
+    while day.isoformat() <= fred("DGS10")[-1][0]:
+        if day.weekday() == 4:
+            iso = day.isoformat()
+            mk.append({"date": iso, **{c: [v for d, v in fred(s) if d <= iso][-1] for c, s in src.items()}})
+        day += timedelta(days=1)
+    write_series("market_weekly", MARKET, mk)
+    write_series("mmf", ["date", "usd_bn"], [dict(date=month_add(d[:7], 2) + "-28", usd_bn=round(v / 1000, 1)) for d, v in fred("MMMFFAQ027S")])
+
     # money
     m2 = fred("M2SL")
     write_series("us_m2", ["month", "m2_bn"], [dict(month=d[:7], m2_bn=v) for d, v in m2])
@@ -118,8 +175,8 @@ def src_fred(rs):
     for k, s in daily.items():
         for d, v in s:
             byday.setdefault(d, {"date": d})[k] = v
-    # weekly thinning keeps the file small; SOFR and IORB are averaged by month in build.py
-    keep = [byday[d] for d in sorted(byday) if d >= "2019-01-01"]
+    # IORB is published for weekends too: keep only days on which something else was observed
+    keep = [byday[d] for d in sorted(byday) if d >= "2019-01-01" and len(byday[d]) > (2 if "iorb" in byday[d] else 1)]
     write_series("credit", ["date", "sofr", "iorb", "tp10", "hy_oas", "ig_oas", "nfci"], keep)
     for k in ("sofr", "hy_oas", "ig_oas"):
         upd(k, daily[k])
@@ -163,8 +220,9 @@ def src_treasury(rs):
          "&sort=-record_date&page[size]=10")
     rows = json.loads(get(q))["data"]
     d, v = rows[0]["record_date"], round(float(rows[0]["open_today_bal"]) / 1000, 1)
-    rs["tga"]["note"] = f"财政部日报 {int(d[5:7])}/{int(d[8:])} 收盘 {v * 10:,.0f} 亿美元"
-    return [f"tga.note {d} {v}"]
+    prev = [r for r in rows if r["record_date"] < d]
+    pairs = [(r["record_date"], round(float(r["open_today_bal"]) / 1000, 1)) for r in reversed(prev)] + [(d, v)]
+    return ["tga_dts"] if set_reading(rs, "tga_dts", d, v, pairs, 5) else []
 
 
 def src_nyfed(rs):
@@ -184,18 +242,18 @@ def src_github(rs):
         while i + 1 < len(pairs) and pairs[i + 1][0] <= r["date"]:
             i += 1
         r["vix"] = pairs[i][1]
-    write_series("market_weekly", ["date", "us2y", "us10y", "us30y", "real10", "brent", "gold", "eurusd", "usdjpy", "spx", "vix"], mk)
+    write_series("market_weekly", MARKET, mk)
     return ["vix"] if set_reading(rs, "vix", *pairs[-1], pairs, 5) else []
 
 
 def src_llama(rs):
     rows = json.loads(get("https://stablecoins.llama.fi/stablecoincharts/all"))
-    from datetime import datetime, timezone
     pairs = [(datetime.fromtimestamp(int(r["date"]), timezone.utc).date().isoformat(), r["totalCirculatingUSD"]["peggedUSD"] / 1e9) for r in rows]
     week = [p for i, p in enumerate(pairs) if p[0] >= "2019-01-01" and (i % 7 == 0 or i == len(pairs) - 1)]
     write_series("stablecoin", ["date", "usd_bn"], [dict(date=d, usd_bn=round(v, 1)) for d, v in week])
     d, v = pairs[-1]
-    rs["stablecoin"].update(value=round(v, 1), as_of=d)
+    pd, pv = max(pairs[-365:], key=lambda p: p[1])
+    rs["stablecoin"].update(value=round(v, 1), as_of=d, prev=round(pv, 1), prev_label=f"{pd[:7]} 高点", note="美元计价稳定币，对比近一年高点")
     return ["stablecoin"]
 
 

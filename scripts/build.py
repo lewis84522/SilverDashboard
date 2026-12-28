@@ -142,6 +142,11 @@ def current(d):
     L = {}
     L["L0"] = rules.central_banks(yoy, p["value"] / max(p["value"], p["prev"]))
     spread = round((d.v("sofr") - d.v("iorb")) * 100)
+    days = 0  # consecutive latest observations with SOFR more than 5 bp above IORB
+    for x in reversed([x for x in d.cr if x["sofr"] is not None and x["iorb"] is not None]):
+        if round((x["sofr"] - x["iorb"]) * 100) <= 5:
+            break
+        days += 1
     last, ref = net_liquidity(d)
     L["L1"] = rules.plumbing(spread, d.v("on_rrp"), last[1] - ref[1], d.v("rmp") == 0)
     broad = idx(d.fx, "broad_dollar")
@@ -164,7 +169,7 @@ def current(d):
         "scores": scores,
         "why": {k: v[1] for k, v in L.items()},
         "derived": {
-            "g3_yoy": round(yoy, 1), "g3_month": m, "sofr_iorb_bp": spread, "broad_3m": round(b3, 1), "broad_month": bm,
+            "g3_yoy": round(yoy, 1), "g3_month": m, "sofr_iorb_bp": spread, "sofr_days": days, "broad_3m": round(b3, 1), "broad_month": bm,
             "netliq": last[1], "netliq_date": last[0], "netliq_3m": round(last[1] - ref[1], 1), "netliq_ref": ref[0],
             "m2_accel": round(d.v("us_m2_yoy") - y6, 1),
         },
@@ -215,7 +220,7 @@ def matrix(d):
         if x.get("year_ago") is None:
             return dict(main=f"{x['value']:.2f}%", sub="缺年初对比值", dir=None, ids=[key])
         ch = round((x["value"] - x["year_ago"]) * 100)
-        return dict(main=f"{x['value']:.2f}%", sub=f"较 2025 年末 {ch:+d} 个基点", dir=band(-ch, 10, 50), ids=[key])
+        return dict(main=f"{x['value']:.2f}%", sub=f"较 2025 年{' 12 月均值' if '月均' in x['ya_label'] else '末'} {ch:+d} 个基点", dir=band(-ch, 10, 50), ids=[key])
 
     def cur(key, field, invert):
         ch = pct(r[key]["value"], fx[fm][field])
@@ -281,6 +286,9 @@ def chains(d, cur):
         for s in ch["steps"]:
             v = V[s["metric"]]
             met = v >= s["at"] if s["op"] == ">=" else v > s["at"] if s["op"] == ">" else v < s["at"]
+            if s.get("days"):  # the threshold must hold for several observations in a row
+                s = {**s, "crossed": met, "run": V[s["run_metric"]]}
+                met = met and s["run"] >= s["days"]
             lo, hi = s["scale"]
             pos = lambda x: round(max(0, min(1, (x - lo) / (hi - lo))) * 100, 1)
             steps.append({**s, "value": v, "met": met, "gap": round(abs(s["at"] - v), 4), "pos": pos(v), "mark": pos(s["at"])})
@@ -314,6 +322,24 @@ def fill_all(o, values):
 
 def thin(rows, cols, start="2019-01"):
     return [[(r.get("date") or r.get("month"))] + [r.get(c) for c in cols] for r in rows if (r.get("date") or r.get("month")) >= start]
+
+
+def spreads(d):
+    """SOFR minus IORB in basis points: monthly mean and monthly maximum, then the last 60 days one by one."""
+    obs = [(x["date"], round((x["sofr"] - x["iorb"]) * 100)) for x in d.cr if x["sofr"] is not None and x["iorb"] is not None]
+    by = {}
+    for day, v in obs:
+        by.setdefault(day[:7], []).append(v)
+    return dict(monthly=[[m, round(sum(v) / len(v), 1), max(v)] for m, v in by.items()], daily=[list(x) for x in obs[-60:]])
+
+
+def weekly(rows, key):
+    """Last observation of each ISO week."""
+    out = {}
+    for x in rows:
+        if x.get(key) is not None:
+            out[date.fromisoformat(x["date"]).isocalendar()[:2]] = [x["date"], x[key]]
+    return list(out.values())
 
 
 def main():
@@ -354,8 +380,12 @@ def main():
                   hk_yi=f"{r['hk_balance']['value'] * 10:.0f}", stable_yi=f"{r['stablecoin']['value'] * 10:,.0f}", rmp_yi=f"{r['rmp']['value'] * 10:.0f}", srf_yi=f"{r['srf']['value'] * 10:.0f}")
     year = d.mk[-52:]
     hi = max(d.mk[-10:], key=lambda x: x["vix"])
+    top = max([x for x in d.cr if x["hy_oas"] is not None][-60:], key=lambda x: x["hy_oas"])
     values.update(vix_hi=hi["vix"], vix_hi_date=f"{int(hi['date'][5:7])} 月 {int(hi['date'][8:])} 日",
                   spx_gap=(1 - d.mk[-1]["spx"] / max(x["spx"] for x in year)) * 100,
+                  hy_hi=top["hy_oas"], hy_hi_date=f"{int(top['date'][5:7])} 月 {int(top['date'][8:])} 日", stable_peak_m=int(r["stablecoin"]["prev_label"][5:7]),
+                  sofr_date=f"{int(r['sofr']['as_of'][5:7])} 月 {int(r['sofr']['as_of'][8:])} 日", tga_dts_yi=f"{r['tga_dts']['value'] * 10:,.0f}",
+                  tga_dts_date=f"{int(r['tga_dts']['as_of'][5:7])} 月 {int(r['tga_dts']['as_of'][8:])} 日",
                   broad_m=int(cur["derived"]["broad_month"][5:]), stable_drop=abs(values["stable_chg"]))
     g4 = r["fed_assets"]["value"] / 1000 + r["ecb_assets"]["value"] * r["eurusd"]["value"] / 1000 + r["boj_assets"]["value"] / r["usdjpy"]["value"] + values["pboc_usd"]
     values["g4_tn"] = round(g4, 1)
@@ -391,7 +421,7 @@ def main():
             fx=thin(d.fx, ["broad_dollar", "usdjpy", "usdcny", "eurusd"]),
             m2=[[r_["month"], None if (p := idx(d.m2, "m2_bn").get(month_add(r_["month"], -12))) is None or r_["m2_bn"] is None else round(pct(r_["m2_bn"], p), 2)] for r_ in d.m2 if r_["month"] >= "2019-01"],
             market=thin(d.mk, ["us10y", "real10", "vix"]),
-            credit=thin(d.cr, ["hy_oas", "nfci", "sofr", "iorb", "tp10"]),
+            spread=spreads(d), hy=weekly(d.cr, "hy_oas"), nfci=weekly(d.cr, "nfci"),
             stable=thin(d.st, ["usd_bn"]), mmf=thin(d.mmf, ["usd_bn"]), policy=pol),
         readings=d.readings,
     )
