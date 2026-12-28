@@ -37,3 +37,23 @@ python3 -m unittest discover -s tests
 - 首屏条纹是用同一套规则逐月回算的，缺输入的月份留空，不插值。
 - 首屏放大镜读的是 `history.ind`（`scripts/build.py` 的 `indicators()`）：每个指标一条逐月序列，最后一格是现在。余额和政策利率取月末，价格取月均，没有收录的月份为 `null`。加指标时在 `indicators()` 里多写一行 `add(...)` 即可，页面会自动显示。放大镜关掉后，条纹下方只显示现在的读数；开关状态记在浏览器里。
 - 各层规模口径有重叠，不能相加。
+
+## 剖面研究模版（`template/`）
+
+把流动性页面的版式抽成可换主题的模版，导航栏多一栏“深度报告”。
+
+| 文件 | 作用 |
+| --- | --- |
+| `template/site/index.html`、`style.css`、`page.js`、`check.js` | 外壳、样式、渲染程序、自检，与主题无关 |
+| `template/site/topic.json` | 看板的全部内容和数据 |
+| `template/site/report.md` | 深度报告，图表用 `{{fig:id}}` 嵌入 |
+| `template/site/prompt.md` | 换主题时发给 Claude 的 prompt |
+| `template/build_example.py`、`example_data.py`、`report.src.md` | 用 FRED 数据生成示范主题“美国经济周期” |
+
+```bash
+cd template && python3 build_example.py                    # 重新生成示范数据
+cd site && node check.js topic.json report.md              # 自检
+python3 -m http.server                                     # 本地预览
+```
+
+换主题色只改 `topic.json` 里的 `meta.hue`。
