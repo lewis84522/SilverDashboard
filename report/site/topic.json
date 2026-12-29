@@ -2843,5 +2843,40 @@
    ]
   ]
  },
- "report": "report.md"
+ "report": "report.md",
+ "tabs": [
+  {
+   "id": "map",
+   "nav": "流动性地图",
+   "js": "flow.js",
+   "css": "flow.css",
+   "data": "flow.json",
+   "links": [
+    [
+     "m-kinds",
+     "四层钱"
+    ],
+    [
+     "m-level",
+     "水位"
+    ],
+    [
+     "m-rate",
+     "利率"
+    ],
+    [
+     "m-loop",
+     "杠杆"
+    ],
+    [
+     "m-read",
+     "读数"
+    ],
+    [
+     "m-wrong",
+     "误会"
+    ]
+   ]
+  }
+ ]
 }

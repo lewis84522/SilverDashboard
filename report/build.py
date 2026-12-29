@@ -68,6 +68,7 @@ F = facts()
 
 
 def main():
+    import flow
     from text import text
     T = text(D, X, F, RD)
     ind = [dict(id=i, **x) for i, x in zip(IDS, H["ind"], strict=True)]
@@ -149,7 +150,8 @@ def main():
         chains=dict(nav="传导链", title=D["notes"]["chains"]["title"], body=D["notes"]["chains"]["body"], items=[dict(name=c["name"], path=c["path"], logic=c["logic"], steps=[st(s) for s in c["steps"]]) for c in D["chains"]]),
         ledger=dict(nav="台账", title="每个数都有日期和来源", readings=led, calendar=T["calendar"]),
         method=dict(nav="方法", title="每个指标怎么算，每一分从哪里来", body=T["method"], calc=dict(rows=D["method"]["rows"], total=D["method"]["total"], total_title="四个汇总分", total_body="首屏下方的数量、价格、风险偏好和综合，由上面七行合成。"), how=T["how"]),
-        report="report.md")
+        report="report.md",
+        tabs=[dict(id="map", nav="流动性地图", js="flow.js", css="flow.css", data="flow.json", links=[["m-kinds", "四层钱"], ["m-level", "水位"], ["m-rate", "利率"], ["m-loop", "杠杆"], ["m-read", "读数"], ["m-wrong", "误会"]])])
     for x in topic["layers"]["items"]:
         x["title"], x["body"]
     SITE.mkdir(exist_ok=True)
@@ -168,6 +170,7 @@ def main():
             parts.append(' "charts": {\n' + ",\n".join(f"  {json.dumps(a)}: {json.dumps(b, ensure_ascii=False, separators=(',', ':'))}" for a, b in v.items()) + "\n }")
         else:
             parts.append(f" {json.dumps(k)}: " + json.dumps(v, ensure_ascii=False, indent=1).replace("\n", "\n "))
+    (SITE / "flow.json").write_text(json.dumps(flow.make(D, X, PL, SPREAD), ensure_ascii=False, indent=1), encoding="utf8")
     (SITE / "topic.json").write_text("{\n" + ",\n".join(parts) + "\n}\n", encoding="utf8")
     print("topic.json", (SITE / "topic.json").stat().st_size // 1024, "KB")
 

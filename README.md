@@ -64,11 +64,13 @@ python3 -m http.server                                     # 本地预览
 
 | 文件 | 作用 |
 | --- | --- |
-| `report/fetch.py` | 从 FRED、纽约联储、财政部补充银行资产、评级利差、债务上限、常备回购等数据，写入 `report/data/extra.json` |
+| `report/fetch.py` | 从 FRED、纽约联储、财政部补充银行资产、评级利差、债务上限、常备回购等数据，写入 `report/data/extra.json`；`python3 fetch.py flow` 只更新流动性地图用的 `flow.json` |
 | `report/text.py` | 总览页的标题、说明、情景和日程 |
 | `report/calc.py` | 打印报告里所有自己算的数字，改稿时用来对照 |
 | `report/build.py` | 合并 `site/data/liquidity.json` 和补充数据，生成 `report/site/topic.json` |
 | `report/site/report.md` | 深度报告正文 |
+| `report/flow.py` | “流动性地图”一栏的文字和数字，水位按 H.4.1 周三数据算出，写入 `report/site/flow.json` |
+| `report/site/flow.js`、`flow.css` | “流动性地图”的水箱、水管、动作按钮和下面各节的画法 |
 
 ```bash
 python3 scripts/fetch.py && python3 scripts/build.py      # 先更新流动性页面的数据
@@ -77,4 +79,6 @@ python3 calc.py                                            # 核对正文里的�
 node site/check.js site/topic.json site/report.md          # 自检
 ```
 
-更新数据以后，`report.md` 和 `text.py` 里的判断要重新写，程序不会替你改结论。
+要再加一栏，在 `topic.json` 的 `tabs` 里写上 id、栏名、脚本、样式和数据文件，脚本把 `html` 和 `run` 放进 `window.TABS[id]`。
+
+更新数据以后，`report.md`、`text.py` 和 `flow.py` 里的判断要重新写，程序不会替你改结论。

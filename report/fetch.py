@@ -1,10 +1,12 @@
-"""Extra series the report uses on top of ../data. Writes data/extra.json.
+"""Extra series the report uses on top of ../data. Writes data/extra.json and data/flow.json.
 
-    python3 report/fetch.py
+    python3 report/fetch.py          # everything
+    python3 report/fetch.py flow     # only what the liquidity map needs
 """
 import csv
 import io
 import json
+import sys
 import time
 import urllib.parse
 import urllib.request
@@ -27,6 +29,9 @@ def get(url, tries=4):
             if i == tries - 1:
                 raise
             time.sleep(2 * 2 ** i)
+
+
+FLOW = dict(notes="WLFN", foreign_rrp="WLRRAFOIAL", rrp_rate="RRPONTSYAWARD", srf_rate="SRFTSYD", iorb="IORB", mmf_repo="BOGZ1FL632051000Q", mmf_ust="BOGZ1FL633061105Q")
 
 
 def fred(kv):
@@ -69,4 +74,17 @@ def main():
     print({k: v[-1] for k, v in out.items()})
 
 
-main()
+def flow():
+    with ThreadPoolExecutor(8) as ex:
+        out = dict(ex.map(fred, FLOW.items()))
+    r = next(x for x in dts("debt_subject_to_limit", **{"page[size]": 20}) if x["debt_catg"] == "Debt Held by the Public")
+    out["public_debt"] = [[r["record_date"], round(float(r["close_today_bal"]) / 1000, 1)]]
+    v = json.loads(get("https://markets.newyorkfed.org/api/rates/secured/sofr/last/1.json"))["refRates"][0]
+    out["sofr_volume"] = [[v["effectiveDate"], v["volumeInBillions"]]]
+    (OUT.parent / "flow.json").write_text("{\n" + ",\n".join(f'"{k}": {json.dumps(v, separators=(",", ":"))}' for k, v in out.items()) + "\n}\n")
+    print({k: v[-1] for k, v in out.items()})
+
+
+if sys.argv[1:] != ["flow"]:
+    main()
+flow()
