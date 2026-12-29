@@ -78,7 +78,7 @@
       this.eco = eco; this.ter = ter; this.w = world || null; this.V = A.tank(eco.tank).L; this.E = A.ENV[eco.env]; this.ag = []; this.food = []; this.acc = 0; this.flAcc = 0; this.cap = world && !world.e.q.hi ? 110 : 160; this.speed = 1; this.t = 0; this.toasts = [];
       eco.animals.forEach(r => this.ag.push(this.spawn(r))); this._count(); this._flora(0); if (this.initMove) this.initMove();
     }
-    _count() { const c = {}; for (const a of this.ag) c[a.s] = (c[a.s] || 0) + 1; this.cnt = c; this.nCoral = 0; for (const a of this.ag) if (a.sp.coral) this.nCoral++; let m = 0; for (const a of this.ag) m += A.mass(a.sp, a.g); this.den = m / this.V; }
+    _count() { const c = {}; for (const a of this.ag) c[a.s] = (c[a.s] || 0) + 1; this.cnt = c; this.nCoral = 0; for (const a of this.ag) if (a.sp.coral) this.nCoral++; let m = 0; for (const a of this.ag) m += A.mass(a.sp, a.g); this.den = m / this.V; this.nFry = 0; for (const a of this.ag) if (a.g < .34 && a.sp.cls === 'fish') this.nFry++; }
     get hour() { return (this.eco.time % 1) * 24; } get day() { return Math.floor(this.eco.time) + 1; }
     lightNow() { const s = this.eco.set, on = 12.5 - s.hours / 2, off = 12.5 + s.hours / 2, h = this.hour; return smooth(on - .5, on + 1, h) * (1 - smooth(off - 1, off + .5, h)) * s.light * (this.E.dark ? 1 - this.E.dark : 1); }
     log(k, t, o = {}) { const L = this.eco.log, l = L[L.length - 1], tm = this.eco.time; if (l && l.k === k && l.g && l.g === o.g && tm - l.t < Math.max(.5, this.speed / 180 * 6)) { l.n = (l.n || 1) + (o.n || 1); l.t = tm; l.x = o.f ? o.f(l.n) : t; } else { L.push({ t: tm, k, x: t, g: o.g, n: o.n || 1 }); if (L.length > 160) L.splice(0, L.length - 160); } this.logRev = (this.logRev || 0) + 1; if (o.toast) this.toasts.push({ k, x: t }); }
@@ -87,7 +87,7 @@
 
     _water(dt) {
       const q = this.eco.water, s = this.eco.set, L = this.lightNow(), den = this.den, pm = this.pm || 0, T = q.temp, hot = Math.pow(1.055, T - 24);
-      const ex = den * 11 * hot * (.55 + .45 * (this.fed || .5)), rot = q.detritus * .12 * hot, cor = (this.eco.corpses.length ? this.eco.corpses.reduce((a, c) => a + (c.t < 2.2 ? A.mass(A.SP[c.s], c.g) : 0), 0) / this.V * 7 : 0); q.nh3 += (ex + rot + cor) * dt;
+      const ex = den * 11 * hot * (.55 + .45 * (this.fed || .5)), rot = q.detritus * .12 * hot, cor = (this.eco.corpses.length ? this.eco.corpses.reduce((a, c) => a + (c.t < 2.2 && !c.sh ? A.mass(A.SP[c.s], c.g) : 0), 0) / this.V * 7 : 0); q.nh3 += (ex + rot + cor) * dt;
       const cap = q.bac * (.35 + 3.4 * s.filter) * hot, n1 = Math.min(q.nh3, cap * q.nh3 / (q.nh3 + .16) * dt), n2 = Math.min(q.no2, cap * 1.25 * q.no2 / (q.no2 + .14) * dt); q.nh3 -= n1; q.no2 += n1 - n2; q.no3 += n2;
       const up = Math.min(q.no3, pm * (.25 + 1.8 * L) * q.no3 / (q.no3 + 6) * dt); q.no3 -= up; q.nh3 -= Math.min(q.nh3, pm * .5 * L * q.nh3 / (q.nh3 + .3) * dt); q.no3 -= q.no3 * .006 * dt;
       q.bac += (.42 * q.bac * (1 - q.bac) * (q.nh3 + q.no2) / (q.nh3 + q.no2 + .12) * (s.filter > .02 ? 1 : .25) - .012 * q.bac * (1 - s.filter)) * dt + .002 * dt; q.bac = clamp(q.bac, .01, 1);
@@ -112,17 +112,17 @@
         if (eats('plankton') && a.h > .1) { const pr = sp.diet[0] === 'plankton' || sp.diet[1] === 'plankton' && sp.cls !== 'fish' ? 1 : .22, k = Math.min(a.h, .85 * pr * q.plank / (q.plank + .25) * dt); a.h -= k; fl += k / dt * m * .02 / Math.sqrt(this.V / 600); } if (eats('light')) a.h -= Math.min(a.h, L * .5 * dt);
         if (eats('plant') && a.h > .3 && R() < dt * 2.4) bite = this._nibble(a, 'plant'); if (eats('coral') && a.h > (this.nCoral ? .1 : .25) && R() < dt * 2) bite = this._nibble(a, 'coral');
         if (this.macroMeal) { const ok = ['flake', 'meat', 'worm', 'plankton', 'crust', 'algae'].some(eats); if (ok) a.h = Math.min(a.h, sp.tier > 1 ? .26 + R() * .3 : .12 + R() * .2); }
-        if (macro && a.h > (sp.tier > 1 ? .24 : .38) && sp.gape >= .13) this._macroHunt(a, dt);
+        if (macro && (a.h > (sp.tier > 1 ? .24 : .38) && sp.gape >= .13 || this.nFry && a.h > .16 && A.snacks(sp))) this._macroHunt(a, dt);
         a.h = clamp(a.h, 0, 1.25); fedS += 1 - Math.min(1, a.h);
         /* stress */
         const S = {}; const tM = Math.max(0, sp.t[0] - q.temp, q.temp - sp.t[1]); S.temp = Math.min(1.1, tM / 5); S.nh3 = Math.max(0, q.nh3 - .12) * .62; S.no2 = Math.max(0, q.no2 - .35) * .22; const need = sp.ram || sp.spd > 1.8 ? 5.4 : sp.cls === 'fish' ? 4.4 : 3; S.o2 = Math.max(0, need - q.o2) * .36 * (sp.id === 'lungfish' || sp.id === 'betta' || sp.id === 'paradise' || sp.id === 'gar' || sp.cls === 'rept' ? .15 : 1);
-        S.fight = Math.min(sp.kin >= .9 ? .42 : .2, pr[a.s] || 0); if (macro && S.fight > .1 && R() < dt * S.fight * 3) { a.hp -= .06 + R() * .1; a.lastHit = this.t; }
+        S.fight = Math.min(sp.kin >= .9 ? .42 : .2, pr[a.s] || 0);
         if (sp.ph) S.ph = Math.max(0, sp.ph[0] - q.ph - .3, q.ph - sp.ph[1] - .3) * .32; const base = Math.max(0, q.no3 - (sp.cls === 'cnid' ? 25 : 70)) / 140 + (sp.vol > this.V ? Math.min(.34, .11 * Math.log2(sp.vol / this.V)) : 0) + clamp((this.den - .2) * .9, 0, .5) + (sp.school >= .7 && cnt[a.s] < 5 ? .2 : 0) + (sp.deep && L > .3 ? .3 : 0) + (a.fear || 0) * .35 + ((sp.den || sp.night) && !this.ter.hides.length && !eco.flora.length ? .14 : 0) + Math.max(0, q.turb - .4) * .3;
         let tgt = base, top = null, tv = 0; for (const k in S) { tgt += S[k]; if (S[k] > tv) { tv = S[k]; top = k; } } a.fear = (a.fear || 0) * Math.pow(.02, dt); a.st += (clamp(tgt) - a.st) * Math.min(1, dt * 5); a.why = tv > .15 ? top : null;
         /* health */
-        if (sp.w !== eco.w) { a.hp -= dt * 2.6; a.why = 'salt'; } const hs = a.st > .5 ? -(a.st - .5) * 1.25 : a.h < .85 ? .3 : 0; a.hp += hs * dt; if (a.h > 1) { a.hp -= dt * .3; if (a.why === null) a.why = 'starve'; } if (q.nh3 > 1.2) a.hp -= (q.nh3 - 1.2) * .3 * dt; if (q.o2 < 2.4 && S.o2) a.hp -= dt * 1.4; a.hp = Math.min(1, a.hp);
-        if (a.a > a.l) { dead.push([a, 'old']); continue; } if (a.hp <= 0) { dead.push([a, a.lastHit && this.t - a.lastHit < 20 ? 'fight' : a.why || (a.h > 1 ? 'starve' : 'stress')]); continue; }
-        a.g += 4.6 / A.lifeDays(sp) * Math.max(0, 1.015 - a.g) * clamp(1.15 - a.h) * (1 - a.st * .7) * dt; a.g = Math.min(1, a.g);
+        if (sp.w !== eco.w) { a.hp -= dt * 2.6; a.why = 'salt'; } const hs = a.st > .5 ? -(a.st - .5) * 1.25 : a.h < .85 ? .3 : 0; a.hp += hs * dt; if (a.h > 1) { a.hp -= dt * .3; if (a.why === null) a.why = 'starve'; } if (q.nh3 > 1.2) a.hp -= (q.nh3 - 1.2) * .3 * dt; if (q.o2 < 2.4 && S.o2) a.hp -= dt * 1.4; a.hp = Math.min(1, a.hp); const end = this.body(a, dt); if (end) { dead.push([a, end]); continue; }
+        if (a.a > a.l) { dead.push([a, 'old']); continue; } if (a.hp <= 0) { dead.push([a, this.causeOf(a)]); continue; }
+        a.g += A.growRate(sp) * Math.max(0, 1.015 - a.g) * clamp(1.15 - a.h) * (1 - a.st * .7) * dt; a.g = Math.min(1, a.g);
       } this.macroMeal = 0; if (meal && macro) q.detritus += .012;
       this.graze = gz / area; this.scav = sc / area; this.filterers = Math.min(6, fl); this.fed = this.ag.length ? fedS / this.ag.length : 0; for (const [a, why] of dead) this.die(a, why); this._breed(dt); this._eggs(dt); this._rot(dt); this._count(); this._warn();
       eco.stats.max = Math.max(eco.stats.max, this.ag.length);
@@ -144,7 +144,7 @@
     _nest(a) { const H = this.ter.hides, x = a.px || 0, z = a.pz || 0; if (H.length) { let b = null, bd = 1e9; for (const h of H) { const d = Math.hypot(h.x - x, h.z - z); if (d < bd) { bd = d; b = h; } } if (bd < 9) return { x: b.x, y: this.ter.top(b.x, b.z) + .06, z: b.z }; } return { x, y: this.ter.top(x, z) + .06, z }; }
     _hatch(s, n, x, y, z, verb) { const sp = A.SP[s], room = Math.max(0, this.cap - this.ag.length); n = Math.min(n, room); if (!n) return; for (let i = 0; i < n; i++) { const r = A.mkAnimal(this.eco, s, { g: .2 + R() * .05, a: 0, h: .25 }); if (sp.coral) r.near = [x, z]; else r.p = [x + (R() - .5) * .6, y + R() * .4, z + (R() - .5) * .6]; this.ag.push(this.spawn(r)); } this.eco.stats.born += n; this.log('born', `${sp.n}${sp.coral ? '在旁边长出' : verb || '孵出'}了 ${n} ${sp.coral ? '株新苗' : '只幼体'}`, { g: 'born' + s, n, f: k => sp.coral ? `${sp.n}长出 ${k} 株新苗` : `${sp.n}迎来 ${k} 只幼体` }); }
     _eggs(dt) { const E = this.eco.eggs; for (let i = E.length - 1; i >= 0; i--) { const e = E[i]; e.t += dt; if (R() < dt * .05 * Math.min(3, this.ag.length / 25)) { e.n--; if (e.n <= 0) { E.splice(i, 1); continue; } } if (e.t > e.d) { E.splice(i, 1); this._hatch(e.s, e.n, e.x, e.y + .1, e.z); } } }
-    _rot(dt) { const C = this.eco.corpses; for (let i = C.length - 1; i >= 0; i--) { const sp = A.SP[C[i].s]; C[i].t += dt * (sp.coral ? 1 : 1 + (this.scav || 0) * 6); if (C[i].t > (sp.coral ? sp.stony ? 12 : 1.6 : 2.2)) { this.eco.water.detritus += clamp(A.mass(A.SP[C[i].s], C[i].g) / this.V * 1.5, 0, .15); C.splice(i, 1); } } }
+    _rot(dt) { const C = this.eco.corpses; for (let i = C.length - 1; i >= 0; i--) { const sp = A.SP[C[i].s]; C[i].t += dt * (sp.coral ? 1 : 1 + (this.scav || 0) * 6); if (C[i].t > (sp.coral ? sp.stony ? 12 : 1.6 : 2.2)) { if (!C[i].sh) this.eco.water.detritus += clamp(A.mass(A.SP[C[i].s], C[i].g) / this.V * 1.5, 0, .15); C.splice(i, 1); } } }
     _warn() { const q = this.eco.water, f = this.fl_ || (this.fl_ = {}), ck = (k, on, off, t) => { if (on && !f[k]) { f[k] = 1; this.log('warn', t, { toast: 1 }); } else if (off) f[k] = 0; }; ck('nh3', q.nh3 > .6, q.nh3 < .25, '氨超标，动物开始中毒：换水、减少投喂或加强过滤'); ck('no2', q.no2 > 1.4, q.no2 < .6, '亚硝酸盐偏高：硝化细菌还没跟上'); ck('o2', q.o2 < 4.3, q.o2 > 5.4, '溶氧过低，鱼儿浮头：打开增氧'); ck('no3', q.no3 > 60, q.no3 < 35, '硝酸盐累积，藻类会疯长：该换水了'); ck('alg', q.algae > .6, q.algae < .35, '藻类爆发，玻璃和石头变绿了'); if (this.ag.length === 0 && !f.empty && this.eco.stats.died + this.eco.stats.eaten > 0) { f.empty = 1; this.log('warn', '缸里已经没有动物了', { toast: 1 }); } if (this.ag.length) f.empty = 0; }
 
     _flora(dt) {
@@ -159,6 +159,7 @@
     }
     _hist() { const h = this.eco.hist, q = this.eco.water, r = (v, d = 2) => +v.toFixed(d), P = { t: r(this.eco.time), pop: this.ag.length, nh3: r(q.nh3, 3), no2: r(q.no2, 3), no3: r(q.no3, 1), o2: r(q.o2, 1), alg: r(q.algae), bio: r(this.bio || 0, 1), temp: r(q.temp, 1) }; for (const k in P) h[k].push(P[k]); const n = h.t.length; for (const s in this.cnt) if (this.cnt[s] && !h.sp[s]) h.sp[s] = Array(n - 1).fill(0); for (const s in h.sp) h.sp[s].push(this.cnt[s] || 0); h.last = this.eco.time; if (n >= 240) { for (const k in P) h[k] = h[k].filter((_, i) => i % 2 === 1); for (const s in h.sp) h.sp[s] = h.sp[s].filter((_, i) => i % 2 === 1); h.step *= 2; } }
     /* write live agents back into the plain save record */
-    save() { const e = this.eco, r = (v, d = 2) => +(+v).toFixed(d); e.updated = Date.now(); e.animals = this.ag.map(a => ({ i: a.i, s: a.s, g: r(a.g, 3), a: r(a.a, 1), l: r(a.l, 1), h: r(a.h), hp: r(a.hp), st: r(a.st), x: a.sex, c: a.c, n: a.name, p: [r(a.px), r(a.py), r(a.pz)], y: r(a.yaw), k: a.kills || 0, gs: a.gs, u: a.sp.coral ? r(a.hue) : undefined, b: a.bl > .005 ? r(a.bl) : undefined })); e.flora.forEach(f => { f.g = r(f.g, 3); f.hp = r(f.hp); delete f.sh; }); return e; }
+    save() { const e = this.eco, r = (v, d = 2) => +(+v).toFixed(d); e.updated = Date.now(); e.animals = this.ag.map(a => this.rec(a)); e.flora.forEach(f => { f.g = r(f.g, 3); f.hp = r(f.hp); delete f.sh; }); return e; }
+    rec(a) { const r = (v, d = 2) => +(+v).toFixed(d); return { i: a.i, s: a.s, g: r(a.g, 3), a: r(a.a, 1), l: r(a.l, 1), h: r(a.h), hp: r(a.hp), st: r(a.st), x: a.sex, c: a.c, n: a.name, p: [r(a.px), r(a.py), r(a.pz)], y: r(a.yaw), k: a.kills || 0, gs: a.gs, u: a.sp.coral ? r(a.hue) : undefined, b: a.bl > .005 ? r(a.bl) : undefined }; }
   };
 })(window.AQ);

@@ -22,6 +22,8 @@
   };
   const relList = (title, L, k, note) => L.length ? [h('h4', {}, title), h('ul.rel.k' + k, {}, L.map(x => h('li', {}, h('button', { 'aria-label': `看${x.sp.n}`, onclick: () => F.open(x.sp, null, null, true) }, face(x.sp.id), h('span', {}, h('b', {}, who(x), G.sim && G.sim.cnt[x.sp.id] ? h('i', {}, '缸里有') : null), h('small', {}, x.t))))))] : note ? h('p.fact', {}, note) : null;
 
+  const lifeRows = sp => { const L = A.lifeWords(sp); return L && L.length ? [h('h3', {}, '生老病死'), h('dl.kv', {}, L.flatMap(([x, y]) => [h('dt', {}, x), h('dd', {}, y)])), h('p.fact', {}, '这些是现实里的数字。缸里一天约等于现实十天，幼体只画出能活下来的几只。')] : null; };
+
   /* ───────── the sheet ───────── */
   const body = () => {
     const sp = F.sp, a = F.a, b = A.BIO[sp.id], r = A.relations(sp), diet = sp.diet.map(d => A.DIET_N[d]).filter(Boolean).join('、');
@@ -29,13 +31,14 @@
     const more = F.extra;
     return [
       h('div.fx-h', {}, h('h1', {}, a && a.name || sp.n), h('em', {}, (a && a.name ? sp.n + ' · ' : '') + (sp.l || '')), h('div.tags', {}, sp.coral ? h('span', {}, A.CGRP[sp.grp][0]) : h('span.t' + sp.tier, {}, A.TIERS[sp.tier]), h('span', {}, A.CLS_N[sp.cls]), sp.open === 'night' && h('span', {}, '夜里开放'), sp.tox && h('span.t2', {}, '剧毒'), sp.coral && sp.agr > 2 && h('span.t1', {}, '会蜇邻居'), sp.night && h('span', {}, '夜行'), sp.school >= .7 && h('span', {}, '群游'), sp.toxic && h('span.t2', {}, '有毒'), sp.deep && h('span', {}, '深海'), (sp.rare === 2 || !!(sp.coral && sp.rare)) && h('span.rr', {}, '珍奇'))),
-      a && h('div.live', {}, h('p.mood', { id: 'cd-m' }), h('div.bars', { id: 'cd-b' }), h('div.acts', {}, h('button', { onclick: () => A.ui.nameIt(a) }, '取名'), sp.hab === 'sess' && h('button', { id: 'fx-mv', onclick: () => { F.close(); A.ui.place([a]); } }, '换个地方'), h('button.danger', { onclick: () => { G.sim.net(a); G.touch(); F.close(); A.ui.refresh(); } }, `捞出这${A.unit(sp)}`))),
+      a && h('div.live', {}, h('p.mood', { id: 'cd-m' }), h('div.bars', { id: 'cd-b' }), h('div.acts', {}, h('button', { onclick: () => A.ui.nameIt(a) }, '取名'), sp.hab === 'sess' && h('button', { id: 'fx-mv', onclick: () => { F.close(); A.ui.place([a]); } }, '换个地方'), !sp.coral && h('button', { id: 'fx-ward', hidden: true, onclick: () => A.ui.ward(a) }, '隔离养伤'), h('button.danger', { onclick: () => { G.sim.net(a); G.touch(); F.close(); A.ui.refresh(); } }, `捞出这${A.unit(sp)}`))),
       more && h('div.acts', { style: 'margin-bottom:14px' }, h('button.pri', { onclick: () => { const f = more; F.close(); f(); } }, F.extraN || '选它')),
       h('p.intro', {}, b[1]),
       h('p.where', {}, b[0]),
       h('h3', {}, '特点'), h('ul.feat', {}, b[2].map(x => h('li', {}, x))),
       h('div.did', {}, h('b', {}, '你可能不知道'), h('p', {}, sp.fact)),
       h('h3', {}, '习性'), h('dl.hab', {}, h('dt', {}, '日常'), h('dd', {}, b[3]), h('dt', {}, '吃什么'), h('dd', {}, diet + (sp.hunt ? `。捕食方式：${HUNT[sp.hunt]}` : '')), h('dt', {}, '繁殖'), h('dd', {}, b[4])),
+      lifeRows(sp),
       h('h3', {}, '饲养条件'), h('dl.kv', {}, kv.flatMap(([x, y]) => [h('dt', {}, x), h('dd', {}, y)])),
       h('h3.ok', {}, '建议'), r.tips.map(t => h('p.tip', {}, t)), relList('适合一起养', r.good, 'g'),
       h('h3.no', {}, '忌讳'), r.dont.map(t => h('p.tip', {}, t)), relList(`会吃掉它的${r.nPrey > r.prey.length ? `（共 ${r.nPrey} 种）` : ''}`, r.prey, 'p'), relList(`会被它吃掉的${r.nHunt > r.hunt.length ? `（共 ${r.nHunt} 种）` : ''}`, r.hunt, 'h'), relList('合不来的', r.mix, 'm'), !r.prey.length && !r.hunt.length && !r.mix.length && h('p.fact', {}, '没有明显的对头。'),

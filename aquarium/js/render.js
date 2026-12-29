@@ -62,9 +62,9 @@ float volAO(vec3 p,vec3 n){ if(uOccOn<.5) return 1.; float a=max(0.,occ(p+n*.7)-
   const fsq = (frag, uniforms, extra) => new THREE.ShaderMaterial(Object.assign({ vertexShader: QUAD_V, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false }, extra || {}));
   /* ───────── creature animation ───────── */
   const ANIM_PARS = `
-attribute vec4 aA,iA,iB; attribute vec3 aP; attribute float aG; uniform vec4 uW,uX; uniform vec2 uFl; varying vec4 vK; varying vec3 vTint,vOb; varying float vGlow,vExt;
+attribute vec4 aA,iA,iB,iW; attribute vec3 aP; attribute float aG; uniform vec4 uW,uX; uniform vec2 uFl; varying vec4 vK; varying vec3 vTint,vOb; varying float vGlow,vExt; varying vec4 vHurt;
 vec2 R2(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(c*v.x-s*v.y,s*v.x+c*v.y);}`;
-  const HEAD = `float k=aA.x,u=aA.y,sd=aA.z,w=aA.w,ph=iA.x,am=iA.y,bd=iA.z,act=iA.w,ex=iB.w; vec3 pv=aP; vK=vec4(k,u,uv.x,uv.y); vTint=iB.rgb; vOb=position; vGlow=aG; vExt=ex;`;
+  const HEAD = `float k=aA.x,u=aA.y,sd=aA.z,w=aA.w,ph=iA.x,am=iA.y,bd=iA.z,act=iA.w,ex=iB.w; vec3 pv=aP; vK=vec4(k,u,uv.x,uv.y); vTint=iB.rgb; vOb=position; vGlow=aG; vExt=ex; vHurt=vec4(iW.xyz,fract(iW.w));`;
   const SWAY = (a = '1.') => `if(k==8.){ float q=u*u*${a}; dP+=q*vec3(.03*sin(ph*.3+sd*2.+w*4.),.05*sin(ph*.23+sd+u*2.+w*7.),.05*cos(ph*.27+sd*1.7+u*2.+w*5.)); }`;
   const RIPPLE = `if(k==1.){ dP.z+=(sin(ph*1.2+dP.x*14.-dP.y*6.)*.035*u*u+cos(ph*.7+dP.x*9.)*.012*u)*w; }`;
   const ANIM = {
@@ -137,7 +137,7 @@ vec2 cel(vec3 p){ vec3 i=floor(p),f=fract(p); float a=9.,b=9.; for(int x=-1;x<=1
 /* G: gradient of the height field in the space of q, a varying that runs over the surface */
 vec3 bumpG(vec3 n,vec3 G,vec3 q,float k){ vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,n),r2=cross(n,px); float det=dot(px,r1); vec3 g=sign(det)*(dot(G,dFdx(q))*r1+dot(G,dFdy(q))*r2); return normalize(abs(det)*n-k*g); }`;
   const FRAG = {
-    pars: `varying vec4 vK; varying vec3 vTint,vOb; varying float vGlow,vExt; uniform vec3 uSSS; uniform vec4 uSh,uRay,uDet; uniform float uFlash,uHasEm,uMode,uFinA; uniform sampler2D uEm,uTA,uTN;
+    pars: `varying vec4 vK; varying vec3 vTint,vOb; varying float vGlow,vExt; varying vec4 vHurt; uniform vec3 uSSS; uniform vec4 uSh,uRay,uDet; uniform float uFlash,uHasEm,uMode,uFinA; uniform sampler2D uEm,uTA,uTN;
 float fRay=0.,fH=0.,dRough=0.,dAO=1.,dSil=0.; vec3 dG=vec3(0.); float dSl=0.,dSk=0.; uniform float uF0;
 vec3 hue(float h){ return .5+.5*cos(6.2831*(h+vec3(0.,.33,.67))); }
 ${NOISE}${BUMP}`,
@@ -171,7 +171,17 @@ else if(isEye>.5){ float an=atan(vK.w,vK.z),fw=fwidth(eR)+.004,pu=.37+.035*pow(m
  float fl=n3(vec3(vK.zw*26.,2.)),bz=n3(vec3(vK.zw*7.,5.)); vec3 vc=mix(vec3(dot(vColor,vec3(.3,.59,.11))),vColor,.82); float lid=smoothstep(-.35,.62,vK.w+.12*bz);
  vec3 ir=vc*mix(1.05,.5,smoothstep(.4,.74,eR))*(.5+.85*fib)*(.75+.5*bz); ir=mix(ir,ir*.22,lid*.8); ir+=vc*smoothstep(.72,.86,fl)*.5*(1.-lid); ir=mix(vc*.5+vec3(.34,.27,.12),ir,smoothstep(pu+.008,pu+.045,eR)); ir=mix(ir,vc*.05,smoothstep(.62,.8,eR)); diffuseColor.rgb=mix(vec3(.0025,.0035,.005),ir,smoothstep(pu-fw,pu+fw,eR)); diffuseColor.a=1.; }
 if(uFlash>0.&&isEye<.5){ float f=sin(vOb.x*26.-uTime*(1.5+vExt*7.)+sin(vOb.z*18.)*1.5); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.35,.2,.5)+vec3(.12,.0,.05),smoothstep(.1,.6,f)*uFlash); }
-diffuseColor.rgb*=mix(.35,1.,dAO);`,
+diffuseColor.rgb*=mix(.35,1.,dAO);
+/* vHurt: x wounds · y sickness · z which (1 fungus 2 white spot 3 bacterial 4 cast-off shell) · w seed */
+if(vHurt.x+vHurt.y+vHurt.z>.02&&isEye<.5){ float sd=vHurt.w*37.,wd=vHurt.x,il=vHurt.y;
+ if(vHurt.z>3.5){ float g=dot(diffuseColor.rgb,vec3(.35,.5,.15)); diffuseColor.rgb=mix(vec3(g),vec3(.86,.74,.56),.5)*(.75+.5*n3(vOb*30.)); dRough=.3; }
+ else { bool fin=uMode>1.5&&uMode<2.5; if(fin&&wd>.02){ float q=vK.z*4.,c=floor(q),s=q-c,r=(vK.w-.02)/.96,t=n3(vec3(s*6.,c*3.+sd,1.))*.62+n3(vec3(s*21.,c*3.+sd,4.))*.38,cut=1.-min(1.,wd*1.25)*.85*smoothstep(.34,.66,t); diffuseColor.a*=1.-smoothstep(cut-.02,cut+.012+fwidth(r),r); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.07,.06),smoothstep(cut-.2,cut,r)*min(1.,wd*1.6)*.75); }
+  float a=n3(vOb*vec3(7.,11.,3.)+sd),b=n3(vOb*vec3(26.,40.,14.)+sd*2.),m=a*.72+b*.28;
+  if(!fin&&wd>.02){ float th=mix(.86,.52,min(1.,wd*1.15)),raw=smoothstep(th,th+.05,m),rim=smoothstep(th-.05,th,m)*(1.-raw),st=smoothstep(.62,.72,n3(vec3(vOb.x*5.+vOb.y*9.,vOb.y*52.-vOb.x*30.,sd))); vec3 flesh=mix(vec3(.62,.13,.1),vec3(.86,.45,.38),b); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.72,.66),(rim*.8+st*.35*min(1.,wd*1.6))); diffuseColor.rgb=mix(diffuseColor.rgb,flesh,raw*.9); dRough-=raw*.25; }
+  if(il>.02){ if(vHurt.z>1.5&&vHurt.z<2.5){ vec3 p=vOb*30.+sd; vec2 c=cel(p); float on=step(1.-min(1.,il*1.15)*.75,n3(floor(p*.5)*3.7+sd)),fp=length(fwidth(p)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.95,.92),smoothstep(.34+fp*.2,.2,c.x)*on*(1.-smoothstep(.8,2.2,fp))); diffuseColor.a=max(diffuseColor.a,smoothstep(.3,.2,c.x)*on); }
+   else if(vHurt.z<1.5){ float f=smoothstep(mix(.8,.5,il),mix(.86,.6,il),m); f*=.6+.6*n3(vOb*90.+sd); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.88,.84),clamp(f,0.,1.)*.92); if(fin) diffuseColor.a=max(diffuseColor.a,f*.8); }
+   else { float f=smoothstep(mix(.8,.5,il),mix(.88,.62,il),m); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.5,.05,.05),vec3(.78,.66,.4),smoothstep(.5,.8,b)),f*.8); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33))),il*.3); } }
+ } }`,
     rough: `if(isEye>.5) roughnessFactor=.05; else if(uMode>.5&&uMode<1.5&&isT>.5) roughnessFactor=clamp(roughnessFactor*(tn.b*2.),.08,1.); else if(uMode>1.5&&uMode<2.5) roughnessFactor=.62; roughnessFactor=clamp(roughnessFactor+dRough,.06,1.);`,
     normal: `if(isEye<.5){ if(uMode>.5&&uMode<1.5&&isT>.5){ vec3 e0=dFdx(-vViewPosition),e1=dFdy(-vViewPosition); vec2 s0=dFdx(vK.zw),s1=dFdy(vK.zw); vec3 a1=cross(e1,normal),a0=cross(normal,e0),T=a1*s0.x+a0*s1.x,B2=a1*s0.y+a0*s1.y; float dt=max(dot(T,T),dot(B2,B2)),sc=dt==0.?0.:inversesqrt(dt); vec2 nm=(tn.xy*2.-1.)*1.35; normal=normalize(T*nm.x*sc+B2*nm.y*sc+normal); }
  else if(uMode>1.5&&uMode<2.5) normal=bump(normal,fH,.0007); if(uDet.x>.5){ normal=bumpG(normal,dG,vOb,.02); if(dSk>0.) normal=bump(normal,sin(dSl)*.6+sin(dSl*.37+1.)*.8,dSk); } }`,
@@ -316,17 +326,19 @@ void main(){ vec2 p=vec2(vUv.x,1.-vUv.y); gillE=0.; ctr=p; float h=H(p); vec2 cc
   class Pool {
     constructor(sp, cap, scene) {
       this.sp = sp; this.cap = cap; this.scene = scene; const a = A.speciesAssets(sp); this.model = a.model;
-      this.iA = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); this.iB = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); this.iA.setUsage(THREE.DynamicDrawUsage); this.iB.setUsage(THREE.DynamicDrawUsage);
+      this.iA = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); this.iB = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); this.iA.setUsage(THREE.DynamicDrawUsage); this.iB.setUsage(THREE.DynamicDrawUsage); this.iW = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); this.iW.setUsage(THREE.DynamicDrawUsage); this.sick = 0;
       this.meshes = []; let im = null;
       for (const p of [a.body, a.fins]) if (p) {
-        const g = p.geo.clone(); g.setAttribute('iA', this.iA); g.setAttribute('iB', this.iB); const q = new THREE.InstancedMesh(g, p.mat, cap);
+        const g = p.geo.clone(); g.setAttribute('iA', this.iA); g.setAttribute('iB', this.iB); g.setAttribute('iW', this.iW); const q = new THREE.InstancedMesh(g, p.mat, cap);
         if (im) q.instanceMatrix = im; else { im = q.instanceMatrix; im.setUsage(THREE.DynamicDrawUsage); }
         q.frustumCulled = false; q.count = 0; if (p.dep) { q.customDepthMaterial = p.dep; q.castShadow = true; } q.receiveShadow = !p.tr; q.userData.fin = p === a.fins && p.tr && a.body && !a.body.tr; q.renderOrder = p.tr ? 5 : 0; scene.add(q); this.meshes.push(q);
       } this.im = im;
     }
     set count(n) { this.meshes.forEach(m => m.count = n); } get count() { return this.meshes[0].count; }
     write(i, mtx, ph, amp, bend, act, r, g, b, ext) { mtx.toArray(this.im.array, i * 16); const a = this.iA.array, c = this.iB.array, j = i * 4; a[j] = ph; a[j + 1] = amp; a[j + 2] = bend; a[j + 3] = act; c[j] = r; c[j + 1] = g; c[j + 2] = b; c[j + 3] = ext; }
-    flush() { this.im.needsUpdate = this.iA.needsUpdate = this.iB.needsUpdate = true; }
+    /* wounds and sickness: uploaded only while someone in the pool has any */
+    mark(i, wd, il, k, seed) { const w = this.iW.array, j = i * 4; w[j] = wd; w[j + 1] = il; w[j + 2] = k; w[j + 3] = seed; if (wd > 0 || il > 0 || k > 0) this.sick = 3; }
+    flush() { this.im.needsUpdate = this.iA.needsUpdate = this.iB.needsUpdate = true; if (this.sick > 0) { this.sick--; this.iW.needsUpdate = true; } }
     dispose() { this.meshes.forEach(m => { this.scene.remove(m); m.geometry.dispose(); m.dispose(); }); }
   }
   A.Pool = Pool; const T0 = () => ({ value: null });

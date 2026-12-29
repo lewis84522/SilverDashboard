@@ -44,6 +44,8 @@
   const go = (a, x, y, z, w, acc) => { a.dx = x; a.dy = y; a.dz = z; a.dw = w; a.da = acc; a.dg = 0; };
   const hold = (a, x, y, z, yaw, k) => { a.dx = x; a.dy = y; a.dz = z; a.dyaw = yaw; a.dk = k; a.dg = 1; };
 
+  A.steer = { go, hold }; A.power = power;
+
   /* ───────── who starts it ───────── */
   P.fightCap = function () { if (this.t > (this.fcT || 0)) { this.fcT = this.t + 1; let n = 0; for (const a of this.ag) if (a.sp && MOVES[a.sp.hab] && (temper(a.sp) >= .3 || starts.has(a.s))) n++; this.fc = n ? Math.min(9, 1 + Math.round(n / 7)) : 1; } return this.fc; };
   P.rivalry = function (a, awake) {
@@ -55,9 +57,9 @@
     for (const b of this.ag) {
       if (b === a) continue; const dx = b.px - a.px; if (dx > sight + 2 || dx < -sight - 2) continue; const r = A.rival(sp, b.sp); if (!r) continue; const d = H3(dx, b.py - a.py, b.pz - a.pz) - len(b) * .3; if (d > sight) continue; near++;
       if (b.duel || b.att || b.held || b.stun > 0 || b.fade < .5 || b.g < .3 || b.mode === 'hide' || b.mode === 'hunt' || b.mode === 'flee' || crawls(a) && b.py - this.ter.top(b.px, b.pz) > L * .7) continue; if (b.s !== a.s && (A.canEat(sp, a.g, b.sp, b.g) || A.canEat(b.sp, b.g, sp, a.g))) continue;
-      const same = b.s === a.s, sx = !same || T >= .9 ? 1 : a.sex || b.sex ? a.sex !== b.sex ? .45 : .6 : 1, sc = r.k * (1.3 - d / sight) * sx * (b.boss === a && b.subT > 0 ? .6 : 1) * (a.boss === b && a.subT > 0 ? .15 : 1) * (b.fresh > 0 ? 1.8 : 1) * (.55 + R() * .9); if (sc > bs) { bs = sc; best = b; br = r; }
+      const same = b.s === a.s, sx = !same ? 1 : a.sex !== b.sex && (a.sex ? a : b).gv > .8 ? .12 : T >= .9 ? 1 : a.sex || b.sex ? a.sex !== b.sex ? .45 : .6 : 1, sc = r.k * (1.3 - d / sight) * sx * (b.boss === a && b.subT > 0 ? .6 : 1) * (a.boss === b && a.subT > 0 ? .15 : 1) * (b.fresh > 0 ? 1.8 : 1) * (.55 + R() * .9); if (sc > bs) { bs = sc; best = b; br = r; }
     }
-    a.crowd = near; if (!best || R() > clamp(br.k * (.3 + near * .05)) * (awake ? 1 : .3)) { a.kc = .3 + R() * .6; return false; }
+    a.crowd = near; if (!best || a.wd > .45 && R() < .8 || R() > clamp(br.k * (.3 + near * .05)) * (awake ? 1 : .3)) { a.kc = .3 + R() * .6; return false; }
     this.startDuel(a, best, br); return true;
   };
   P.seek = function (a) { // hot-headed animals go looking for their rival
@@ -73,22 +75,22 @@
     for (const x of [a, b]) { x.duel = null; x.foe = null; x.da_ = 0; x.beat = 0; x.dg = 0; x.kc = lerp(11, 4.4, D.k) * (.7 + R() * .8) / (1 + Math.min(1.2, (x.crowd || 0) * .06)); x.tT = 0; x.think = .05; if (x.mode !== 'flee' && x.mode !== 'hide' || x === l && done) x.mode = 'wander'; }
     if (!done || a.gone || b.gone) return; w.kc *= .8; l.kc = 9 + R() * 12; l.boss = w; l.subT = 25 + R() * 40; l.av = 2; w.glow = 1.6; w.wins = (w.wins || 0) + 1; l.st = Math.min(1, l.st + .04);
     const h = this.hideFor(l, 7 + len(l)); if (h && R() < .6) { l.mode = 'hide'; this.setGoal(l, h.x, Math.max(h.y, this.ter.ground(h.x, h.z) + len(l) * .2), h.z, 5); l.fT = 3 + R() * 4; } else { l.mode = 'flee'; l.fx = l.px - w.px; l.fy = 0; l.fz = l.pz - w.pz; l.fT = .7; }
-    const n = A.short ? A.short : s => s.n, same = a.s === b.s, g = 'd' + a.s + b.s, x = D.r.nip ? `${n(w.sp)}追着${n(l.sp)}${D.r.x || '咬'}` : same ? (w.name || l.name ? `${w.name || '一只' + n(w.sp)}打赢了${l.name || '同类'}` : `两只${n(w.sp)}打了一架，输的逃开了`) : `${n(w.sp)}打赢了${n(l.sp)}`;
+    const n = A.short ? A.short : s => s.n, same = a.s === b.s, g = 'd' + a.s + b.s, x = D.r.say ? D.r.say : D.r.nip ? `${n(w.sp)}追着${n(l.sp)}${D.r.x || '咬'}` : same ? (w.name || l.name ? `${w.name || '一只' + n(w.sp)}打赢了${l.name || '同类'}` : `两只${n(w.sp)}打了一架，输的逃开了`) : `${n(w.sp)}打赢了${n(l.sp)}`;
     this.log('act', x, { g, f: k => D.r.nip ? `${x}，共 ${k} 回` : `${n(a.sp)}${same ? '同类' : '和' + n(b.sp)}打了 ${k} 架` });
   };
   /* tell the keeper, now and then, that something is going on */
-  P.cry = function (D) { const k = D.a.s < D.b.s ? D.a.s + D.b.s : D.b.s + D.a.s, T = this.told = this.told || {}; if (T[k] > this.t || this.cryT > this.t) return; T[k] = this.t + 400; this.cryT = this.t + 45; const n = A.short || (s => s.n); this.toasts.push({ k: 'fight', x: D.r.nip ? `${n(D.a.sp)}在追${n(D.b.sp)}${D.r.x || ''}` : D.a.s === D.b.s ? `两只${n(D.a.sp)}打起来了` : `${n(D.a.sp)}和${n(D.b.sp)}打起来了`, D }); };
+  P.cry = function (D) { const k = D.a.s < D.b.s ? D.a.s + D.b.s : D.b.s + D.a.s, T = this.told = this.told || {}; if (T[k] > this.t || this.cryT > this.t) return; T[k] = this.t + 400; this.cryT = this.t + 45; const n = A.short || (s => s.n); this.toasts.push({ k: 'fight', x: D.r.say ? D.r.say : D.r.nip ? `${n(D.a.sp)}在追${n(D.b.sp)}${D.r.x || ''}` : D.a.s === D.b.s ? `两只${n(D.a.sp)}打起来了` : `${n(D.a.sp)}和${n(D.b.sp)}打起来了`, D }); };
 
   /* ───────── blows ───────── */
   P.nip = function (w, l, D, f = 1) {
-    const lw = len(w), ll = len(l), k = D.k, fx = this.w && this.w.fx, floor = k >= .9 && D.r && !D.r.nip ? 0 : .36, dm = (.008 + .024 * k) * clamp(lw / ll, .6, 1.6) * f; if (l.hp > floor) l.hp = Math.max(floor, l.hp - dm); l.st = Math.min(1, l.st + .016); l.lastHit = this.t; l.sore = 1; w.actT = Math.max(w.actT, .2); D.hits++;
+    if (w.gone || l.gone) return; const lw = len(w), ll = len(l), k = D.k, fx = this.w && this.w.fx, deep = D.soft ? .2 : A.deadly(w.sp, l.sp, D.r) * (w.s === l.s && w.sex !== l.sex ? .6 : 1); l.st = Math.min(1, l.st + .016); l.lastHit = this.t; l.sore = 1; w.actT = Math.max(w.actT, .2); D.hits++;
     const dx = l.px - w.px, dz = l.pz - w.pz, d = H3(dx, dz) || 1, q = burst(l) * .55 * clamp(lw / ll, .5, 1.5); l.kx = (l.kx || 0) + dx / d * q; l.kz = (l.kz || 0) + dz / d * q; l.ky = (l.ky || 0) + (R() - .4) * q * .4; if (!crawls(l)) l.roll += (R() < .5 ? -1 : 1) * (.5 + R() * .5); l.yr += (R() - .5) * 9;
     if (fx) {
       const m = crawls(w) ? [lerp(w.px, l.px, .5), lerp(w.py, l.py, .5) + ll * .16, lerp(w.pz, l.pz, .5)] : mouth(w), fin = l.sp.m.fin && l.sp.m.fin.c ? l.sp.m.fin.c[0] : null, n = Math.round((6 + 6 * ll) * f), s = clamp(ll * .022, .016, .05);
       for (let i = 0; i < n; i++) fx.add(3, m[0] + (R() - .5) * ll * .16, m[1] + (R() - .5) * ll * .16, m[2] + (R() - .5) * ll * .16, dx / d * q * .3 + (R() - .5) * 1.7, (R() - .35) * 1.2, dz / d * q * .3 + (R() - .5) * 1.7, s * (.6 + R()), 1.6 + R() * 2.6, i % 3 === 0 && fin && fin[0] === '#' ? fin : '#eef4f6', .95);
       fx.add(1, m[0], m[1], m[2], dx / d * .5, .1, dz / d * .5, .1 + ll * .1, 1.1, '#cfe4ea', .22, 2.4); if (k >= .8 && l.sp.cls === 'fish' && f >= 1 && R() < .5) fx.add(1, m[0], m[1], m[2], (R() - .5) * .4, .05, (R() - .5) * .4, .08 + ll * .06, 1.8, '#8a2018', .35, 2.4); for (let i = 0; i < 2; i++) this.w.bubbles(m[0], m[1], m[2], 1, .035, ll * .1);
       const tp = this.ter.top(l.px, l.pz); if (l.py < tp + .5) this.w.puff(l.px, tp + .03, l.pz, 4, null, .22 + ll * .06);
-    } this.sfx('nip', .16);
+    } this.sfx('nip', .16); this.hurt(l, w, A.biteOf(deep) * clamp(lw / ll, .6, 1.6) * f, deep);
   };
   P.sfx = function (k, gap) { const T = this.sfT = this.sfT || {}; if (!this.onSound || T[k] > this.t) return; T[k] = this.t + gap; this.onSound(k); };
 
