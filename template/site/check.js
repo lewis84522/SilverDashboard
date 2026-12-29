@@ -26,6 +26,7 @@ function checkTopic(D, md) {
   if (D.sim) { const s = arr(D.sim.inputs).map(x => x.id); for (const x of arr(D.sim.inputs)) bad(x.value >= x.min && x.value <= x.max, `实验的 ${x.name} 初值超出范围`); for (const t of arr(D.sim.result?.terms)) bad(num(t.k) && arr(t.of).every(o => s.includes(o)), '实验的 terms 引用了不存在的输入'); bad(num(D.sim.result?.base), '实验缺 result.base'); }
   if (D.matrix) for (const r of arr(D.matrix.rows)) bad(arr(r.cells).length === arr(D.matrix.cols).length, `对比表 ${r.name} 的格数和列数不一致`);
   if (D.chains) for (const c of arr(D.chains.items)) for (const s of arr(c.steps)) bad([s.value, s.threshold, s.min, s.max].every(num) && s.min < s.max && /^[<>]=?$/.test(s.op), `传导链“${s.text}”的数字或 op 不全`);
+  if (D.method?.calc) { bad(arr(D.method.calc.rows).map(x => x.id).join() === ids.join(), 'method.calc.rows 的顺序要和 rows 一致'); for (const m of arr(D.method.calc.rows)) for (const i of arr(m.items)) bad(i.how && arr(i.calc).length && arr(i.bands).some(b => b[1] === i.pts || b[1] - .25 === i.pts), `方法里“${i.name}”缺公式、代入或对应的档位`); }
   if (D.ledger) for (const r of arr(D.ledger.readings)) bad(r.as_of && r.source && /^https?:/.test(r.url || ''), `台账 ${r.name} 缺日期、来源或链接`);
   else N.push('没有台账');
   let count = 0;
