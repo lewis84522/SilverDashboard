@@ -8,6 +8,7 @@ import re
 import sys
 from datetime import date
 
+import method
 import rules
 from common import (DATA, OUT, ROWS, WEIGHTS, label, month_add, months, read_json, read_series)
 
@@ -506,7 +507,7 @@ def main():
             market=thin(d.mk, ["us10y", "real10", "vix"]),
             spread=spreads(d), hy=weekly(d.cr, "hy_oas"), nfci=weekly(d.cr, "nfci"),
             stable=thin(d.st, ["usd_bn"]), mmf=thin(d.mmf, ["usd_bn"]), policy=pol),
-        readings=d.readings,
+        readings=d.readings, method=method.build(d, cur, g),
     )
     OUT.parent.mkdir(parents=True, exist_ok=True)
     import json

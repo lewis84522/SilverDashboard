@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import build  # noqa: E402
+import method  # noqa: E402
 import rules  # noqa: E402
 
 HIKES = {"fed": 0.25, "ecb": 0.25, "boj": 0.25, "pboc": -0.15}
@@ -28,6 +29,21 @@ class PublishedIssues(unittest.TestCase):
             "L0": rules.central_banks(-3.0, 1.0), "L1": rules.plumbing(0, 0.3, 106.5, False),
             "L2": rules.dollar(3.3), "L3": rules.broad_money(5.89, 1.49), "L4": rules.shadow(-13.5),
             "L5P": rules.price(HIKES, 4.88, 0.87), "L5R": rules.risk(3.76, 0.97, 26.23, -0.423)})
+
+
+class MethodText(unittest.TestCase):
+    def test_bands_match_rules(self):
+        """Every step printed in 方法 gives the points it claims."""
+        f = {
+            "g3": lambda v: rules.central_banks(v), "pboc": lambda v: rules.central_banks(0, v), "spread": lambda v: rules.plumbing(v),
+            "rrp": lambda v: rules.plumbing(rrp=v), "net": lambda v: rules.plumbing(3, None, v), "rmp": lambda v: rules.plumbing(3, rmp_paused=v),
+            "broad": rules.dollar, "m2": rules.broad_money, "accel": lambda v: rules.broad_money(3, v), "stable": rules.shadow,
+            "ust": lambda v: rules.price({}, v), "tp": lambda v: rules.price({}, None, v), "hy": lambda v: rules.risk(hy=v),
+            "ig": lambda v: rules.risk(ig=v), "vix": lambda v: rules.risk(vix=v), "nfci": lambda v: rules.risk(nfci=v)}
+        self.assertEqual(set(f), set(method.BANDS))
+        for key, bands in method.BANDS.items():
+            for text, points, sample in bands:
+                self.assertEqual(f[key](sample)[0], points, f"{key} {text}")
 
 
 class Output(unittest.TestCase):
